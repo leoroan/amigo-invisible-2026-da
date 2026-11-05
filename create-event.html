@@ -87,7 +87,16 @@
         </div>
         <div class="modal-body py-4">
           <div class="event-code-badge mb-3" id="displayEventCode"></div>
-          <p class="text-muted">Comparte este código con los participantes</p>
+          <div class="invitation-link mt-3">
+            <label class="form-label">Link de invitación:</label>
+            <div class="input-group">
+              <input type="text" class="form-control" id="displayInviteLink" readonly>
+              <button class="btn btn-outline-ai" type="button" id="copyInviteLinkBtn">
+                <i class="bi bi-copy"></i>
+              </button>
+            </div>
+            <small class="text-muted">Envía este link a tus invitados</small>
+          </div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-outline-ai" id="copyCodeBtn"><i class="bi bi-copy me-1"></i>Copiar código</button>
@@ -144,7 +153,11 @@
           });
 
           showSuccess('Evento creado');
-          document.getElementById('displayEventCode').textContent = event.event_code.toUpperCase();
+          const code = event.event_code.toUpperCase();
+          document.getElementById('displayEventCode').textContent = code;
+          const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
+          const inviteLink = baseUrl + 'join.html?code=' + code;
+          document.getElementById('displayInviteLink').value = inviteLink;
           new bootstrap.Modal(document.getElementById('eventCodeModal')).show();
         } catch (error) {
           showError(error.message || 'Error al crear evento');
@@ -164,6 +177,18 @@
       btn.classList.add('btn-success');
       setTimeout(() => {
         btn.innerHTML = '<i class="bi bi-copy me-1"></i>Copiar código';
+        btn.classList.remove('btn-success');
+      }, 2000);
+    });
+
+    document.getElementById('copyInviteLinkBtn').addEventListener('click', async () => {
+      const link = document.getElementById('displayInviteLink').value;
+      await navigator.clipboard.writeText(link);
+      const btn = document.getElementById('copyInviteLinkBtn');
+      btn.innerHTML = '<i class="bi bi-check"></i>';
+      btn.classList.add('btn-success');
+      setTimeout(() => {
+        btn.innerHTML = '<i class="bi bi-copy"></i>';
         btn.classList.remove('btn-success');
       }, 2000);
     });

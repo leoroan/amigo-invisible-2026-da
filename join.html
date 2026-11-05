@@ -115,6 +115,16 @@
 
     initToasts();
 
+    // Handle invitation link ?code= parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteCode = urlParams.get('code');
+    if (inviteCode) {
+      document.getElementById('joinEventCode').value = inviteCode;
+      // Auto-open the join modal
+      const joinModal = new bootstrap.Modal(document.getElementById('joinEventModal'));
+      joinModal.show();
+    }
+
     const navUserName = document.getElementById('navUserName');
     const navAvatar = document.getElementById('navAvatar');
     const navLogout = document.getElementById('navLogout');
