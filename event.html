@@ -244,8 +244,8 @@
         const tbody = document.getElementById('revealTableBody');
         tbody.innerHTML = revealData.map(r => `
           <tr>
-            <td>${escapeHtml(getReceiverDisplayName({ alias: r.giver_alias, first_name: '', last_name: '' }))}</td>
-            <td><span class="reveal-arrow">→</span> ${escapeHtml(getReceiverDisplayName({ alias: r.receiver_alias, first_name: '', last_name: '' }))}</td>
+            <td>${escapeHtml(r.giver_name)}</td>
+            <td><span class="reveal-arrow">→</span> ${escapeHtml(r.receiver_name)}</td>
           </tr>
         `).join('');
         return;
