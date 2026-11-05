@@ -1227,6 +1227,109 @@ img[src=""] {
   margin-top: 1rem;
 }
 
+
+/* Organizer actions */
+.organizer-actions-card {
+  border-left: 4px solid var(--ai-primary);
+}
+
+/* Invitation link input */
+.invitation-link .input-group {
+  max-width: 500px;
+}
+
+/* Assignment reveal hidden state */
+.assignment-receiver-hidden {
+  display: none;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--ai-primary);
+  margin-bottom: 1rem;
+}
+
+.assignments-hidden-note {
+  color: var(--ai-text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.assignment-reveal-btn {
+  background: var(--ai-secondary);
+  color: #fff;
+  border: none;
+  padding: 0.875rem 1.75rem;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--ai-transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.assignment-reveal-btn:hover {
+  background: var(--ai-secondary-hover);
+  transform: translateY(-2px);
+}
+
+.assignment-reveal-btn:active {
+  transform: scale(0.95);
+}
+
+/* Assignment panel layout */
+.assignment-panel {
+  text-align: center;
+  padding: 2rem;
+}
+
+.reveal-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.reveal-table th {
+  background: #f8fafc;
+  color: var(--ai-text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 2px solid var(--ai-border);
+}
+
+.reveal-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--ai-border);
+  font-size: 0.95rem;
+}
+
+.reveal-table tr:last-child td {
+  border-bottom: none;
+}
+
+.reveal-table tr:hover {
+  background: #f8fafc;
+}
+
+.reveal-arrow {
+  color: var(--ai-secondary);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+/* Member grid enhancements */
+.member-card {
+  transition: all var(--ai-transition);
+}
+
+.member-card:hover {
+  border-color: var(--ai-primary);
+  transform: translateY(-4px);
+}
+
 /* ============================================================================
    Footer
    ============================================================================ */

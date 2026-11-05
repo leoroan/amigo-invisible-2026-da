@@ -143,3 +143,8 @@ export function getEventStatus(event) {
   if (now >= eventDate) return 'completed';
   return 'active';
 }
+export async function cancelDraw(eventId) {
+  const { error } = await supabase.rpc('cancel_draw', { p_event_id: eventId });
+  if (error) throw error;
+  return true;
+}

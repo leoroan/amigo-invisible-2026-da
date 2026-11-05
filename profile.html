@@ -168,7 +168,7 @@
   <script type="module" src="./js/wishlist.js"></script>
   <script type="module">
     import { getCurrentUser, getCurrentProfile, logout, updateProfile, uploadAvatar } from './js/auth.js';
-    import { getMyWishlist, addWishlistItem, deleteWishlistItem, renderWishlistItems } from './js/wishlist.js';
+    import { getMyWishlist, addWishlistItem, deleteWishlistItem, updateWishlistItem, renderWishlistItems } from './js/wishlist.js';
     import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl } from './js/ui.js';
 
     initToasts();
@@ -290,6 +290,94 @@
 
     navLogout.addEventListener('click', (e) => { e.preventDefault(); logout(); });
     loadProfile();
+
+    // Edit wishlist item
+    let editingItemId = null;
+    document.getElementById('wishlistContainer').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.edit-wishlist');
+      if (!btn) return;
+      editingItemId = btn.dataset.id;
+      try {
+        const items = await getMyWishlist();
+        const item = items.find(i => i.id === editingItemId);
+        if (!item) return;
+        document.getElementById('editItemName').value = item.name;
+        document.getElementById('editItemDescription').value = item.description || '';
+        document.getElementById('editItemUrl').value = item.url || '';
+        document.getElementById('editItemImage').value = item.image_url || '';
+        document.getElementById('editItemValue').value = item.estimated_value || '';
+        const modal = new bootstrap.Modal(document.getElementById('editItemModal'));
+        modal.show();
+      } catch (err) {
+        showError(err.message || 'Error al cargar item');
+      }
+    });
+
+    document.getElementById('editItemForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!e.target.checkValidity()) {
+        e.stopPropagation();
+        e.target.classList.add('was-validated');
+        return;
+      }
+      try {
+        await updateWishlistItem(editingItemId, {
+          name: document.getElementById('editItemName').value,
+          description: document.getElementById('editItemDescription').value || null,
+          url: document.getElementById('editItemUrl').value || null,
+          image_url: document.getElementById('editItemImage').value || null,
+          estimated_value: document.getElementById('editItemValue').value || null,
+        });
+        showSuccess('Item actualizado');
+        bootstrap.Modal.getInstance(document.getElementById('editItemModal')).hide();
+        e.target.reset();
+        e.target.classList.remove('was-validated');
+        loadWishlist();
+      } catch (err) {
+        showError(err.message || 'Error al actualizar item');
+      }
+    });
   </script>
+
+  <!-- Modal: Editar item -->
+  <div class="modal fade" id="editItemModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Editar item de wishlist</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="editItemForm" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Nombre del item</label>
+              <input type="text" class="form-control" id="editItemName" required>
+              <div class="invalid-feedback">El nombre es obligatorio</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea class="form-control" id="editItemDescription" rows="2"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">URL (opcional)</label>
+              <input type="url" class="form-control" id="editItemUrl" placeholder="https://ejemplo.com/producto">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">URL de imagen (opcional)</label>
+              <input type="url" class="form-control" id="editItemImage" placeholder="https://ejemplo.com/imagen.jpg">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Valor estimado (USD)</label>
+              <input type="number" class="form-control" id="editItemValue" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-ai">Guardar cambios</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

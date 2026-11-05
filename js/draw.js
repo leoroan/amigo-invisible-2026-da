@@ -1,4 +1,4 @@
-import { runDraw, getMyAssignment, revealEvent, hasAssignments, getEventStatus } from './events.js';
+import { runDraw, cancelDraw, getMyAssignment, revealEvent, hasAssignments, getEventStatus } from './events.js';
 import { showToast, showError, showSuccess } from './ui.js';
 
 // ============================================================================
@@ -95,4 +95,7 @@ export async function canJoinEvent(eventId) {
     .limit(1);
   if (error) return true; // Si hay error, permitir
   return data.length === 0; // Solo si NO hay asignaciones
+}
+export async function cancelDrawEvent(eventId) {
+  return cancelDraw(eventId);
 }

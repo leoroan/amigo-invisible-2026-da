@@ -37,6 +37,7 @@
   </nav>
 
   <main class="py-4">
+  <main class="py-4">
     <div class="container">
       <div id="eventLoading" class="text-center py-5">
         <div class="spinner-border-ai text-ai" role="status"></div>
@@ -44,11 +45,18 @@
       </div>
 
       <div id="eventContent" class="d-none">
+        <!-- Event Info Header -->
         <div class="event-detail-header">
           <div class="d-flex justify-content-between align-items-start mb-3">
             <div>
               <h1 id="eventTitle" class="event-detail-title">Nombre del evento</h1>
               <div class="event-code-badge mb-2" id="eventCodeDisplay"></div>
+              <div class="invitation-link mt-2">
+                <input type="text" class="form-control form-control-sm" id="inviteLinkInput" readonly>
+                <button class="btn btn-outline-ai btn-sm" id="copyInviteLinkBtn">
+                  <i class="bi bi-copy me-1"></i>Copiar link
+                </button>
+              </div>
             </div>
             <a href="join.html" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Volver</a>
           </div>
@@ -57,8 +65,9 @@
           <div class="event-detail-meta mb-3"><i class="bi bi-tag"></i> Presupuesto: $<span id="eventMin"></span> - $<span id="eventMax"></span></div>
         </div>
 
+        <!-- Countdown -->
         <div class="countdown" id="countdownContainer">
-          <h4 id="countdownTitle">Faltan para el evento</h4>
+          <h4 id="countdownTitle">Faltan para el encuentro</h4>
           <div class="countdown-timer" id="countdownTimer">
             <div class="countdown-unit"><span id="countdownDays">00</span><span class="countdown-label">Días</span></div>
             <div class="countdown-unit"><span id="countdownHours">00</span><span class="countdown-label">Horas</span></div>
@@ -67,16 +76,21 @@
           </div>
         </div>
 
+        <!-- Members -->
         <div class="row mb-4">
           <div class="col-12">
-            <h3>Miembros</h3>
+            <h3><i class="bi bi-people me-2"></i>Miembros</h3>
             <div class="member-grid" id="membersGrid"></div>
           </div>
         </div>
 
-        <div id="drawSection" class="mb-4">
-        </div>
+        <!-- Draw Status / Assignment -->
+        <div id="drawSection" class="mb-4"></div>
 
+        <!-- Organizer Actions -->
+        <div id="organizerActions" class="mb-4 d-none"></div>
+
+        <!-- Reveal Section -->
         <div id="revealSection" class="d-none mb-4">
           <div class="reveal-panel">
             <h3><i class="bi bi-lock-unlock me-2"></i>Reveal: Quién le regaló a quién</h3>
@@ -90,6 +104,7 @@
         </div>
       </div>
     </div>
+  </main>
   </main>
 
   <footer class="footer py-4 mt-5">
@@ -129,7 +144,7 @@
   <script type="module">
     import { getCurrentUser, getCurrentProfile, logout } from './js/auth.js';
     import { getEventById, getEventMembers, isEventCreator, hasAssignments, runDraw, getMyAssignment, revealEvent, formatDateTime, getEventStatus } from './js/events.js';
-    import { executeDraw, fetchMyAssignment, fetchReveal, isEventRevealed, getReceiverDisplayName } from './js/draw.js';
+    import { executeDraw, cancelDrawEvent, fetchMyAssignment, fetchReveal, isEventRevealed, getReceiverDisplayName } from './js/draw.js';
     import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl } from './js/ui.js';
 
     initToasts();
@@ -171,6 +186,11 @@
         document.getElementById('eventLocation').textContent = currentEvent.location;
         document.getElementById('eventMin').textContent = parseFloat(currentEvent.gift_min_value);
         document.getElementById('eventMax').textContent = parseFloat(currentEvent.gift_max_value);
+
+        // Invitation link
+        const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
+        const inviteLink = baseUrl + 'join.html?code=' + currentEvent.event_code;
+        document.getElementById('inviteLinkInput').value = inviteLink;
 
         const members = await getEventMembers(eventId);
         const membersGrid = document.getElementById('membersGrid');
@@ -303,6 +323,84 @@
             <i class="bi bi-info-circle me-2"></i>El sorteo aún no se ha realizado.
           </div>
         `;
+      }
+
+      // Organizer actions
+      if (isCreator) {
+        const organizerSection = document.getElementById('organizerActions');
+        if (alreadyHasAssignments) {
+          organizerSection.classList.remove('d-none');
+          organizerSection.innerHTML = `
+            <div class="card">
+              <div class="card-body">
+                <h5><i class="bi bi-tools me-2"></i>Acciones del organizador</h5>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button class="btn btn-outline-danger" id="cancelDrawBtn">
+                    <i class="bi bi-trash me-2"></i>Cancelar sorteo
+                  </button>
+                  <button class="btn btn-outline-ai" id="redrawBtn">
+                    <i class="bi bi-shuffle me-2"></i>Volver a sortear
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          document.getElementById('cancelDrawBtn').addEventListener('click', async () => {
+            if (!confirm('¿Cancelar sorteo? Se perderán todas las asignaciones actuales.')) return;
+            try {
+              await cancelDrawEvent(eventId);
+              showSuccess('Sorteo cancelado');
+              loadEvent();
+            } catch (err) {
+              showError(err.message || 'Error al cancelar sorteo');
+            }
+          });
+          document.getElementById('redrawBtn').addEventListener('click', async () => {
+            if (!confirm('¿Volver a sortear? Se repartirán nuevamente los amigos invisibles.')) return;
+            try {
+              await cancelDrawEvent(eventId);
+              await executeDraw(eventId);
+              showSuccess('Nuevo sorteo realizado');
+              loadEvent();
+            } catch (err) {
+              showError(err.message || 'Error al volver a sortear');
+            }
+          });
+        } else {
+          organizerSection.classList.remove('d-none');
+          organizerSection.innerHTML = `
+            <div class="card">
+              <div class="card-body">
+                <h5><i class="bi bi-tools me-2"></i>Acciones del organizador</h5>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button class="btn btn-ai" id="runDrawOrganizerBtn">
+                    <i class="bi bi-shuffle me-2"></i>Realizar sorteo
+                  </button>
+                  <a href="wishlist.html?user=own" class="btn btn-outline-ai" style="display:none;">Placeholder</a>
+                </div>
+                <div class="mt-2">
+                  <button class="btn btn-outline-ai btn-sm" id="copyInviteLinkBtn2">
+                    <i class="bi bi-copy me-1"></i>Copiar link de invitación
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          document.getElementById('runDrawOrganizerBtn').addEventListener('click', async () => {
+            if (!confirm('¿Realizar sorteo? No se podrá deshacer.')) return;
+            try {
+              const ok = await executeDraw(eventId);
+              if (ok) { loadEvent(); }
+            } catch (err) {
+              showError(err.message || 'Error al realizar sorteo');
+            }
+          });
+          document.getElementById('copyInviteLinkBtn2').addEventListener('click', async () => {
+            const link = document.getElementById('inviteLinkInput').value;
+            await navigator.clipboard.writeText(link);
+            showSuccess('Link copiado');
+          });
+        }
       }
     }
 

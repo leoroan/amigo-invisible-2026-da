@@ -459,6 +459,26 @@ begin
 end;
 $$;
 
+-- 6.6 cancel_draw(p_event_id UUID) → cancela assignments para re-sorteo
+create or replace function public.cancel_draw(p_event_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_created_by uuid;
+begin
+  select created_by into v_created_by from public.events where id = p_event_id;
+  if not found then raise exception 'Evento no encontrado.'; end if;
+  if v_created_by <> auth.uid() then
+    raise exception 'Solo el creador del evento puede cancelar el sorteo.';
+  end if;
+
+  delete from public.assignments where event_id = p_event_id;
+end;
+$$;
+
 -- ============================================================================
 -- 7. STORAGE
 -- ============================================================================
