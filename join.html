@@ -108,6 +108,7 @@
   <script type="module" src="./js/auth.js"></script>
   <script type="module" src="./js/events.js"></script>
   <script type="module">
+    import { supabase } from './js/supabase-client.js';
     import { getCurrentUser, getCurrentProfile, logout } from './js/auth.js';
     import { getMyEvents, getEventStatus, formatDateTime } from './js/events.js';
     import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl } from './js/ui.js';
