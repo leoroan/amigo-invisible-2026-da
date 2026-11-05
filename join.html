@@ -236,7 +236,9 @@
         const { joinEvent } = await import('./js/events.js');
         await joinEvent(code);
         showSuccess('¡Te has unido al evento!');
-        bootstrap.Modal.getInstance(document.getElementById('joinEventModal')).hide();
+        const modalEl = document.getElementById('joinEventModal');
+        const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+        modal.hide();
         joinForm.reset();
         joinForm.classList.remove('was-validated');
         loadEvents();

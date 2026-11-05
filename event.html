@@ -262,7 +262,9 @@
           </div>
         `;
         document.getElementById('confirmDrawBtn').addEventListener('click', async () => {
-          bootstrap.Modal.getInstance(document.getElementById('confirmDrawModal')).hide();
+          const modalEl = document.getElementById('confirmDrawModal');
+          const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+          modal.hide();
           const ok = await executeDraw(eventId);
           if (ok) { loadEvent(); }
         });

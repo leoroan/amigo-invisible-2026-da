@@ -114,7 +114,11 @@
     }
 
     // Redirigir si ya hay sesión
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Error getting session:', error);
+        return;
+      }
       if (data.session) {
         window.location.href = 'join.html';
       }
