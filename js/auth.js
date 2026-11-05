@@ -1,0 +1,96 @@
+import { supabase } from './supabase-client.js';
+import { showToast, showError, showSuccess } from './ui.js';
+
+// ============================================================================
+// Auth: login, registro, logout, sesión
+// ============================================================================
+
+export function isLoggedIn() {
+  return !!localStorage.getItem('sb-access-token') || !!supabase.auth.getUser();
+}
+
+export async function getCurrentUser() {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return null;
+  return user;
+}
+
+export async function getCurrentProfile() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+
+  if (error || !profile) return null;
+  return profile;
+}
+
+export async function login(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export async function register(email, password, firstName, lastName) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        first_name: firstName,
+        last_name: lastName,
+      },
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function logout() {
+  await supabase.auth.signOut();
+  localStorage.removeItem('sb-access-token');
+  window.location.href = '/index.html';
+}
+
+export async function updateProfile(updates) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Usuario no autenticado');
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', user.id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function uploadAvatar(file) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Usuario no autenticado');
+
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('avatars')
+    .upload(fileName, file, { upsert: true });
+
+  if (uploadError) throw uploadError;
+
+  const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
+  return publicUrl;
+}
+
+// Inicializar listener de cambios de auth
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') {
+    window.location.href = '/index.html';
+  }
+});

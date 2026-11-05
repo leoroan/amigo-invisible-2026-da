@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evento - Amigo Invisible</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light">
+    <div class="container">
+      <a class="navbar-brand" href="/join.html">
+        <i class="bi bi-gift-fill me-2"></i>Amigo Invisible
+      </a>
+      <div class="d-flex align-items-center">
+        <span class="text-muted me-3 d-none d-md-inline" id="navUserName"></span>
+        <img id="navAvatar" src="" class="rounded-circle me-2" width="32" height="32" style="object-fit: cover; background: #e2e8f0;">
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary dropdown-toggle" id="navUserDropdown" data-bs-toggle="dropdown">
+            <i class="bi bi-person-circle"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/profile.html"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" id="navLogout" href="#"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-4">
+    <div class="container">
+      <div id="eventLoading" class="text-center py-5">
+        <div class="spinner-border-ai text-ai" role="status"></div>
+        <p class="mt-3 text-muted">Cargando evento...</p>
+      </div>
+
+      <div id="eventContent" class="d-none">
+        <div class="event-detail-header">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <h1 id="eventTitle" class="event-detail-title">Nombre del evento</h1>
+              <div class="event-code-badge mb-2" id="eventCodeDisplay"></div>
+            </div>
+            <a href="/join.html" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+          </div>
+          <div class="event-detail-meta mb-1"><i class="bi bi-calendar"></i> <span id="eventDate"></span></div>
+          <div class="event-detail-meta mb-1"><i class="bi bi-geo-alt"></i> <span id="eventLocation"></span></div>
+          <div class="event-detail-meta mb-3"><i class="bi bi-tag"></i> Presupuesto: $<span id="eventMin"></span> - $<span id="eventMax"></span></div>
+        </div>
+
+        <div class="countdown" id="countdownContainer">
+          <h4 id="countdownTitle">Faltan para el evento</h4>
+          <div class="countdown-timer" id="countdownTimer">
+            <div class="countdown-unit"><span id="countdownDays">00</span><span class="countdown-label">Días</span></div>
+            <div class="countdown-unit"><span id="countdownHours">00</span><span class="countdown-label">Horas</span></div>
+            <div class="countdown-unit"><span id="countdownMinutes">00</span><span class="countdown-label">Min</span></div>
+            <div class="countdown-unit"><span id="countdownSeconds">00</span><span class="countdown-label">Seg</span></div>
+          </div>
+        </div>
+
+        <div class="row mb-4">
+          <div class="col-12">
+            <h3>Miembros</h3>
+            <div class="member-grid" id="membersGrid"></div>
+          </div>
+        </div>
+
+        <div id="drawSection" class="mb-4">
+        </div>
+
+        <div id="revealSection" class="d-none mb-4">
+          <div class="reveal-panel">
+            <h3><i class="bi bi-lock-unlock me-2"></i>Reveal: Quién le regaló a quién</h3>
+            <table class="reveal-table" id="revealTable">
+              <thead>
+                <tr><th>Quién regala</th><th>Le regala a</th></tr>
+              </thead>
+              <tbody id="revealTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer py-4 mt-5">
+    <div class="container text-center">
+      <p class="text-muted mb-0">&copy; 2026 Amigo Invisible</p>
+    </div>
+  </footer>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055;"></div>
+
+  <!-- Modal: Confirmar sorteo -->
+  <div class="modal fade" id="confirmDrawModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Ejecutar sorteo</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Esto asignará a cada miembro un destinatario de forma aleatoria. No se podrá deshacer.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-ai" id="confirmDrawBtn">Ejecutar sorteo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="./js/config.js"></script>
+  <script type="module" src="./js/supabase-client.js"></script>
+  <script type="module" src="./js/ui.js"></script>
+  <script type="module" src="./js/auth.js"></script>
+  <script type="module" src="./js/events.js"></script>
+  <script type="module" src="./js/draw.js"></script>
+  <script type="module">
+    import { getCurrentUser, getCurrentProfile, logout } from './js/auth.js';
+    import { getEventById, getEventMembers, isEventCreator, hasAssignments, runDraw, getMyAssignment, revealEvent, formatDateTime, getEventStatus } from './js/events.js';
+    import { executeDraw, fetchMyAssignment, fetchReveal, isEventRevealed, getReceiverDisplayName } from './js/draw.js';
+    import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl } from './js/ui.js';
+
+    initToasts();
+
+    const params = new URLSearchParams(window.location.search);
+    const eventId = params.get('id');
+    if (!eventId) { window.location.href = '/join.html'; }
+
+    const navUserName = document.getElementById('navUserName');
+    const navAvatar = document.getElementById('navAvatar');
+    const navLogout = document.getElementById('navLogout');
+    const eventLoading = document.getElementById('eventLoading');
+    const eventContent = document.getElementById('eventContent');
+    const drawSection = document.getElementById('drawSection');
+    const revealSection = document.getElementById('revealSection');
+
+    let currentEvent = null;
+    let isCreator = false;
+    let userProfile = null;
+
+    async function loadUserNav() {
+      const profile = await getCurrentProfile();
+      if (profile) {
+        if (navUserName) navUserName.textContent = getDisplayName(profile);
+        const avatar = getAvatarUrl(profile);
+        if (avatar) navAvatar.src = avatar;
+        userProfile = profile;
+      }
+    }
+
+    async function loadEvent() {
+      try {
+        currentEvent = await getEventById(eventId);
+        isCreator = await isEventCreator(eventId);
+
+        document.getElementById('eventTitle').textContent = currentEvent.name;
+        document.getElementById('eventCodeDisplay').textContent = currentEvent.event_code.toUpperCase();
+        document.getElementById('eventDate').textContent = formatDateTime(currentEvent.event_datetime);
+        document.getElementById('eventLocation').textContent = currentEvent.location;
+        document.getElementById('eventMin').textContent = parseFloat(currentEvent.gift_min_value);
+        document.getElementById('eventMax').textContent = parseFloat(currentEvent.gift_max_value);
+
+        const members = await getEventMembers(eventId);
+        const membersGrid = document.getElementById('membersGrid');
+        membersGrid.innerHTML = members.map(m => {
+          const p = m.profiles;
+          const avatar = p.avatar_url ? p.avatar_url : null;
+          const name = p.alias || `${p.first_name} ${p.last_name}`;
+          return `
+            <div class="member-card">
+              ${avatar ? `<img src="${avatar}" class="member-avatar" alt="${escapeHtml(name)}">` : `<div class="member-avatar-placeholder"><i class="bi bi-person"></i></div>`}
+              <div class="member-name">${escapeHtml(name)}</div>
+            </div>
+          `;
+        }).join('');
+
+        setupCountdown(currentEvent.event_datetime);
+        setupDrawUI();
+
+        eventLoading.classList.add('d-none');
+        eventContent.classList.remove('d-none');
+      } catch (error) {
+        eventLoading.innerHTML = '<p class="text-danger">Error al cargar evento</p>';
+        console.error(error);
+      }
+    }
+
+    function setupCountdown(eventDateTime) {
+      const target = new Date(eventDateTime);
+      const daysEl = document.getElementById('countdownDays');
+      const hoursEl = document.getElementById('countdownHours');
+      const minsEl = document.getElementById('countdownMinutes');
+      const secsEl = document.getElementById('countdownSeconds');
+
+      function update() {
+        const now = new Date();
+        const diff = target - now;
+        if (diff <= 0) {
+          daysEl.textContent = '00';
+          hoursEl.textContent = '00';
+          minsEl.textContent = '00';
+          secsEl.textContent = '00';
+          return;
+        }
+        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const s = Math.floor((diff % (1000 * 60)) / 1000);
+        daysEl.textContent = String(d).padStart(2, '0');
+        hoursEl.textContent = String(h).padStart(2, '0');
+        minsEl.textContent = String(m).padStart(2, '0');
+        secsEl.textContent = String(s).padStart(2, '0');
+      }
+      update();
+      setInterval(update, 1000);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function setupDrawUI() {
+      const revealed = isEventRevealed(currentEvent);
+      const alreadyHasAssignments = await hasAssignments(eventId);
+
+      if (revealed) {
+        drawSection.innerHTML = `
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>El evento ya ha ocurrido. Puedes ver el reveal abajo.
+          </div>
+        `;
+        revealSection.classList.remove('d-none');
+        const revealData = await fetchReveal(eventId);
+        const tbody = document.getElementById('revealTableBody');
+        tbody.innerHTML = revealData.map(r => `
+          <tr>
+            <td>${escapeHtml(getReceiverDisplayName({ alias: r.giver_alias, first_name: '', last_name: '' }))}</td>
+            <td><span class="reveal-arrow">→</span> ${escapeHtml(getReceiverDisplayName({ alias: r.receiver_alias, first_name: '', last_name: '' }))}</td>
+          </tr>
+        `).join('');
+        return;
+      }
+
+      if (isCreator && !alreadyHasAssignments) {
+        drawSection.innerHTML = `
+          <div class="card">
+            <div class="card-body text-center">
+              <h5>Aún no se ha realizado el sorteo</h5>
+              <p class="text-muted">Como creador, puedes ejecutar el sorteo para asignar los regalos.</p>
+              <button class="btn btn-ai" data-bs-toggle="modal" data-bs-target="#confirmDrawModal">Ejecutar sorteo</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('confirmDrawBtn').addEventListener('click', async () => {
+          bootstrap.Modal.getInstance(document.getElementById('confirmDrawModal')).hide();
+          const ok = await executeDraw(eventId);
+          if (ok) { loadEvent(); }
+        });
+      } else if (alreadyHasAssignments) {
+        const myAssignment = await fetchMyAssignment(eventId);
+        if (myAssignment && myAssignment.length > 0) {
+          const a = myAssignment[0];
+          const receiverName = a.receiver_alias || `${a.receiver_first_name} ${a.receiver_last_name}`;
+          drawSection.innerHTML = `
+            <div class="assignment-panel">
+              <h3>Tu asignación</h3>
+              <div class="assignment-receiver">Le regalás a: ${escapeHtml(receiverName)}</div>
+              <a href="/wishlist.html?user=${a.receiver_id}" class="btn btn-ai-secondary mt-3">
+                <i class="bi bi-gift me-1"></i>Ver su wishlist
+              </a>
+            </div>
+          `;
+        } else {
+          drawSection.innerHTML = `
+            <div class="alert alert-warning">
+              <i class="bi bi-exclamation-triangle me-2"></i>No tienes una asignación en este evento.
+            </div>
+          `;
+        }
+      } else {
+        drawSection.innerHTML = `
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>El sorteo aún no se ha realizado.
+          </div>
+        `;
+      }
+    }
+
+    navLogout.addEventListener('click', (e) => { e.preventDefault(); logout(); });
+    loadUserNav();
+    loadEvent();
+  </script>
+</body>
+</html>
