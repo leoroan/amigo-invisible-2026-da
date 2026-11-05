@@ -53,3 +53,46 @@ export function getReceiverDisplayName(profile) {
   if (profile.alias) return profile.alias;
   return `${profile.first_name} ${profile.last_name}`;
 }
+// Ocultar asignación con presión prolongada
+export function setupAssignmentReveal() {
+  const revealEl = document.getElementById('assignmentReveal');
+  const revealBtn = document.getElementById('assignmentRevealBtn');
+  const wishlistBtn = document.getElementById('assignmentWishlistBtn');
+
+  if (revealBtn) {
+    revealBtn.addEventListener('mousedown', () => {
+      if (revealEl) revealEl.style.display = 'block';
+    });
+    revealBtn.addEventListener('mouseup', () => {
+      if (revealEl) revealEl.style.display = 'none';
+    });
+    revealBtn.addEventListener('mouseleave', () => {
+      if (revealEl) revealEl.style.display = 'none';
+    });
+    // Touch
+    revealBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (revealEl) revealEl.style.display = 'block';
+    }, { passive: false });
+    revealBtn.addEventListener('touchend', () => {
+      if (revealEl) revealEl.style.display = 'none';
+    });
+  }
+}
+
+// Generar link de invitación
+export function generateInvitationLink(eventCode, baseUrl) {
+  const base = baseUrl || (window.location.origin + window.location.pathname.replace(/[^/]+$/, ''));
+  return `${base}join.html?code=${eventCode}`;
+}
+
+// Verificar si el sorteo ya se hizo (para deshabilitar unirse)
+export async function canJoinEvent(eventId) {
+  const { data, error } = await supabase
+    .from('assignments')
+    .select('id')
+    .eq('event_id', eventId)
+    .limit(1);
+  if (error) return true; // Si hay error, permitir
+  return data.length === 0; // Solo si NO hay asignaciones
+}
