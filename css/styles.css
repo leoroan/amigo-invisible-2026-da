@@ -1191,6 +1191,42 @@ img[src=""] {
   max-width: 500px;
 }
 
+
+/* Assignment reveal - hidden by default */
+.assignment-receiver-hidden {
+  display: none;
+}
+
+.assignment-reveal-btn {
+  background: var(--ai-secondary);
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--ai-transition);
+}
+
+.assignment-reveal-btn:hover {
+  background: var(--ai-secondary-hover);
+  transform: translateY(-2px);
+}
+
+.assignment-reveal-btn:active {
+  transform: scale(0.95);
+}
+
+.assignment-panel {
+  position: relative;
+}
+
+.assignments-hidden-note {
+  color: var(--ai-text-muted);
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+
 /* ============================================================================
    Footer
    ============================================================================ */

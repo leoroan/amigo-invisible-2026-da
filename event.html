@@ -281,8 +281,11 @@
           drawSection.innerHTML = `
             <div class="assignment-panel">
               <h3>Tu asignación</h3>
-              <div class="assignment-receiver">Le regalás a: ${escapeHtml(receiverName)}</div>
-              <a href="wishlist.html?user=${a.receiver_id}" class="btn btn-ai-secondary mt-3">
+              <div class="assignment-receiver-hidden" id="receiverName">${escapeHtml(receiverName)}</div>
+              <div class="assignments-hidden-note">Mantén presionado para ver a quién te tocó regalar</div>
+              <button class="assignment-reveal-btn" id="assignmentRevealBtn">
+                <i class="bi bi-eye me-2"></i>Ver quién te tocó
+              </button>
                 <i class="bi bi-gift me-1"></i>Ver su wishlist
               </a>
             </div>
