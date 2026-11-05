@@ -11,7 +11,7 @@
 <body>
   <nav class="navbar navbar-expand-lg navbar-light">
     <div class="container">
-      <a class="navbar-brand" href="/join.html">
+      <a class="navbar-brand" href="join.html">
         <i class="bi bi-gift-fill me-2"></i>Amigo Invisible
       </a>
       <div class="d-flex align-items-center">
@@ -22,7 +22,7 @@
             <i class="bi bi-person-circle"></i>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="/profile.html"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
+            <li><a class="dropdown-item" href="profile.html"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item text-danger" id="navLogout" href="#"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
           </ul>
@@ -45,7 +45,7 @@
               <h1 id="eventTitle" class="event-detail-title">Nombre del evento</h1>
               <div class="event-code-badge mb-2" id="eventCodeDisplay"></div>
             </div>
-            <a href="/join.html" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+            <a href="join.html" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Volver</a>
           </div>
           <div class="event-detail-meta mb-1"><i class="bi bi-calendar"></i> <span id="eventDate"></span></div>
           <div class="event-detail-meta mb-1"><i class="bi bi-geo-alt"></i> <span id="eventLocation"></span></div>
@@ -131,7 +131,7 @@
 
     const params = new URLSearchParams(window.location.search);
     const eventId = params.get('id');
-    if (!eventId) { window.location.href = '/join.html'; }
+    if (!eventId) { window.location.href = join.html.; }
 
     const navUserName = document.getElementById('navUserName');
     const navAvatar = document.getElementById('navAvatar');
@@ -275,7 +275,7 @@
             <div class="assignment-panel">
               <h3>Tu asignación</h3>
               <div class="assignment-receiver">Le regalás a: ${escapeHtml(receiverName)}</div>
-              <a href="/wishlist.html?user=${a.receiver_id}" class="btn btn-ai-secondary mt-3">
+              <a href="wishlist.html?user=${a.receiver_id}" class="btn btn-ai-secondary mt-3">
                 <i class="bi bi-gift me-1"></i>Ver su wishlist
               </a>
             </div>

@@ -11,10 +11,10 @@
 <body>
   <nav class="navbar navbar-expand-lg navbar-light">
     <div class="container">
-      <a class="navbar-brand" href="/index.html">
+      <a class="navbar-brand" href="index.html">
         <i class="bi bi-gift-fill me-2"></i>Amigo Invisible
       </a>
-      <a href="/index.html" class="btn btn-outline-ai btn-sm">Volver</a>
+      <a href="index.html" class="btn btn-outline-ai btn-sm">Volver</a>
     </div>
   </nav>
 
@@ -60,7 +60,7 @@
             </form>
 
             <p class="mt-4 text-center small text-muted">
-              ¿Ya tienes cuenta? <a href="/index.html">Inicia sesión aquí</a>
+              ¿Ya tienes cuenta? <a href="index.html">Inicia sesión aquí</a>
             </p>
           </div>
         </div>
@@ -116,7 +116,7 @@
           );
 
           showSuccess('Cuenta creada. Ahora puedes iniciar sesión.');
-          setTimeout(() => { window.location.href = '/index.html'; }, 1000);
+          setTimeout(() => { window.location.href = index.html.; }, 1000);
         } catch (error) {
           showError(error.message || 'Error al registrarse');
         } finally {

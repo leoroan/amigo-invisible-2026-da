@@ -11,7 +11,7 @@
 <body>
   <nav class="navbar navbar-expand-lg navbar-light">
     <div class="container">
-      <a class="navbar-brand" href="/join.html">
+      <a class="navbar-brand" href="join.html">
         <i class="bi bi-gift-fill me-2"></i>Amigo Invisible
       </a>
       <div class="d-flex align-items-center">
@@ -22,8 +22,8 @@
             <i class="bi bi-person-circle"></i>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="/profile.html"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
-            <li><a class="dropdown-item" href="/create-event.html"><i class="bi bi-calendar-plus me-2"></i>Crear evento</a></li>
+            <li><a class="dropdown-item" href="profile.html"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
+            <li><a class="dropdown-item" href="create-event.html"><i class="bi bi-calendar-plus me-2"></i>Crear evento</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item text-danger" id="navLogout" href="#"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
           </ul>
@@ -40,7 +40,7 @@
           <button class="btn btn-outline-ai" data-bs-toggle="modal" data-bs-target="#joinEventModal">
             <i class="bi bi-box-arrow-in-right me-1"></i> Unirme con código
           </button>
-          <a href="/create-event.html" class="btn btn-ai">
+          <a href="create-event.html" class="btn btn-ai">
             <i class="bi bi-plus-circle me-1"></i> Crear evento
           </a>
         </div>
@@ -162,7 +162,7 @@
                   <div class="event-datetime mb-2"><i class="bi bi-calendar"></i> ${formatDateTime(event.event_datetime)}</div>
                   <div class="event-budget mb-3"><i class="bi bi-tag"></i> $${parseFloat(event.gift_min_value)} - $${parseFloat(event.gift_max_value)}</div>
                   <div class="d-grid gap-2">
-                    <a href="/event.html?id=${event.id}" class="btn btn-outline-ai w-100">Ver detalle <i class="bi bi-arrow-right ms-1"></i></a>
+                    <a href="event.html?id=${event.id}" class="btn btn-outline-ai w-100">Ver detalle <i class="bi bi-arrow-right ms-1"></i></a>
                     ${isCreator && status !== 'completed'
                       ? `<button class="btn btn-ai-secondary w-100 run-draw-btn" data-id="${event.id}">Ejecutar sorteo <i class="bi bi-shuffle ms-1"></i></button>`
                       : ''}
