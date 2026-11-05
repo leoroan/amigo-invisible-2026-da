@@ -53,7 +53,7 @@ export async function register(email, password, firstName, lastName) {
 export async function logout() {
   await supabase.auth.signOut();
   localStorage.removeItem('sb-access-token');
-  window.location.href = '/index.html';
+  window.location.href = 'index.html';
 }
 
 export async function updateProfile(updates) {
@@ -75,22 +75,41 @@ export async function uploadAvatar(file) {
   const user = await getCurrentUser();
   if (!user) throw new Error('Usuario no autenticado');
 
-  const fileExt = file.name.split('.').pop();
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowed.includes(file.type)) throw new Error('Solo JPG, PNG o WEBP');
+
+  const maxSize = 5 * 1024 * 1024;
+  if (file.size > maxSize) throw new Error('Maximo 5MB');
+
+  const { data: currentProfile } = await supabase
+    .from('profiles').select('avatar_url').eq('id', user.id).single();
+
+  if (currentProfile?.avatar_url) {
+    try {
+      const oldPath = currentProfile.avatar_url.split('/avatars/')[1];
+      if (oldPath) await supabase.storage.from('avatars').remove([oldPath]);
+    } catch (e) { console.warn('No se pudo borrar avatar anterior:', e); }
+  }
+
+  const fileExt = file.name.split('.').pop().toLowerCase();
   const fileName = `${user.id}/${Date.now()}.${fileExt}`;
 
   const { error: uploadError } = await supabase.storage
-    .from('avatars')
-    .upload(fileName, file, { upsert: true });
+    .from('avatars').upload(fileName, file, { upsert: true, contentType: file.type });
 
   if (uploadError) throw uploadError;
 
   const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
+
+  await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
+
   return publicUrl;
 }
+
 
 // Inicializar listener de cambios de auth
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') {
-    window.location.href = '/index.html';
+    window.location.href = 'index.html';
   }
 });
