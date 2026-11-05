@@ -107,6 +107,18 @@
 
           await login(email, password);
           showSuccess('¡Bienvenido de vuelta!');
+          // Check for pending invite code
+          const inviteCode = localStorage.getItem('inviteCode');
+          if (inviteCode) {
+            localStorage.removeItem('inviteCode');
+            try {
+              const { joinEvent } = await import('./js/events.js');
+              await joinEvent(inviteCode);
+              showSuccess('¡Te has unido al evento!');
+            } catch (err) {
+              showError(err.message || 'Error al unirse al evento');
+            }
+          }
           setTimeout(() => { window.location.href = 'join.html'; }, 800);
         } catch (error) {
           showError(error.message || 'Error al iniciar sesión');

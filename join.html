@@ -118,11 +118,26 @@
     // Handle invitation link ?code= parameter
     const urlParams = new URLSearchParams(window.location.search);
     const inviteCode = urlParams.get('code');
+
+    const user = await supabase.auth.getUser();
+
     if (inviteCode) {
-      document.getElementById('joinEventCode').value = inviteCode;
-      // Auto-open the join modal
-      const joinModal = new bootstrap.Modal(document.getElementById('joinEventModal'));
-      joinModal.show();
+      if (user.data && user.data.user) {
+        // Ya hay sesión: unirse directamente
+        document.getElementById('joinEventCode').value = inviteCode;
+        try {
+          const { joinEvent } = await import('./js/events.js');
+          await joinEvent(inviteCode);
+          showSuccess('¡Te has unido al evento!');
+          window.location.href = 'join.html';
+        } catch (err) {
+          showError(err.message || 'Error al unirse al evento');
+        }
+      } else {
+        // No hay sesión: guardar código e ir a login
+        localStorage.setItem('inviteCode', inviteCode);
+        window.location.href = 'index.html';
+      }
     }
 
     const navUserName = document.getElementById('navUserName');
