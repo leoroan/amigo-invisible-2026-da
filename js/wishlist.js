@@ -115,11 +115,41 @@ export function renderWishlistItems(items, container, options = {}) {
     container.innerHTML = `
       <div class="wishlist-empty">
         <i class="bi bi-gift"></i>
-        <p>No hay items en la wishlist aún.</p>
+        <h4>Tu wishlist está vacía</h4>
+        <p>Agregá productos que te gustaría recibir.</p>
+        ${editable ? '<button class="btn btn-ai mt-3" data-bs-toggle="modal" data-bs-target="#addItemModal"><i class="bi bi-plus me-2"></i>Agregar primer item</button>' : ''}
       </div>
     `;
     return;
   }
+
+  container.innerHTML = items.map(item => `
+    <div class="wishlist-item-card" data-id="${item.id}">
+      <div class="wishlist-item-image-wrapper">
+        ${showImage && item.image_url
+          ? `<img src="${item.image_url}" alt="${escapeHtml(item.name)}" class="wishlist-item-image">`
+          : `<div class="wishlist-item-image-placeholder"><i class="bi bi-gift"></i></div>`}
+      </div>
+      <div class="wishlist-item-info">
+        <div class="wishlist-item-name">${escapeHtml(item.name)}</div>
+        ${item.description ? `<div class="wishlist-item-desc">${escapeHtml(item.description)}</div>` : ''}
+        <div class="wishlist-item-meta">
+          ${item.estimated_value !== null && item.estimated_value !== undefined
+            ? `<span class="wishlist-item-value">${formatCurrency(item.estimated_value)}</span>`
+            : ''}
+          ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" class="wishlist-item-link"><i class="bi bi-box-arrow-up-right me-1"></i>Ver producto</a>` : ''}
+        </div>
+      </div>
+      ${editable ? `
+      <div class="wishlist-item-actions">
+        <button class="btn btn-sm btn-outline-ai edit-wishlist" data-id="${item.id}" title="Editar"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-danger delete-wishlist" data-id="${item.id}" title="Eliminar"><i class="bi bi-trash"></i></button>
+      </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
 
   container.innerHTML = items.map(item => `
     <div class="wishlist-item-card" data-id="${item.id}">
