@@ -91,7 +91,7 @@
             <label class="form-label">Link de invitación:</label>
             <div class="input-group">
               <input type="text" class="form-control" id="displayInviteLink" readonly>
-              <button class="btn btn-ai" type="button" id="copyInviteLinkBtn" onclick="copyInviteLink()">
+              <button class="btn btn-ai" type="button" id="copyInviteLinkBtn">
                 <i class="bi bi-copy"></i> Copiar enlace
               </button>
             </div>
@@ -169,25 +169,6 @@
       });
     }
 
-    function copyInviteLink() {
-      const link = document.getElementById('displayInviteLink').value;
-      if (!link) {
-        showError('No hay enlace para copiar');
-        return;
-      }
-      navigator.clipboard.writeText(link).then(() => {
-        const btn = document.getElementById('copyInviteLinkBtn');
-        btn.innerHTML = '<i class="bi bi-check"></i> ¡Copiado!';
-        btn.classList.add('btn-success');
-        setTimeout(() => {
-          btn.innerHTML = '<i class="bi bi-copy"></i> Copiar enlace';
-          btn.classList.remove('btn-success');
-        }, 2000);
-      }).catch(err => {
-        showError('Error al copiar: ' + err.message);
-      });
-    }
-
     document.getElementById('copyCodeBtn').addEventListener('click', async () => {
       const code = document.getElementById('displayEventCode').textContent;
       await navigator.clipboard.writeText(code);
@@ -200,7 +181,25 @@
       }, 2000);
     });
 
-
+    document.getElementById('copyInviteLinkBtn').addEventListener('click', async () => {
+      const link = document.getElementById('displayInviteLink').value;
+      if (!link) {
+        showError('No hay enlace para copiar');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(link);
+        const btn = document.getElementById('copyInviteLinkBtn');
+        btn.innerHTML = '<i class="bi bi-check"></i> ¡Copiado!';
+        btn.classList.add('btn-success');
+        setTimeout(() => {
+          btn.innerHTML = '<i class="bi bi-copy"></i> Copiar enlace';
+          btn.classList.remove('btn-success');
+        }, 2000);
+      } catch (err) {
+        showError('Error al copiar enlace');
+      }
+    });
   </script>
 </body>
 </html>
