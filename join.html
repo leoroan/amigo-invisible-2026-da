@@ -125,7 +125,6 @@
     if (inviteCode) {
       if (user.data && user.data.user) {
         // Ya hay sesión: unirse directamente
-        document.getElementById('joinEventCode').value = inviteCode;
         try {
           const { joinEvent } = await import('./js/events.js');
           await joinEvent(inviteCode);
@@ -135,9 +134,8 @@
           showError(err.message || 'Error al unirse al evento');
         }
       } else {
-        // No hay sesión: guardar código e ir a login
-        localStorage.setItem('inviteCode', inviteCode);
-        window.location.href = 'index.html';
+        // No hay sesión: ir a landing con código para elegir login o registro
+        window.location.href = 'index.html?code=' + inviteCode;
       }
     }
 

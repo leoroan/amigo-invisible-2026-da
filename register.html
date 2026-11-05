@@ -84,8 +84,16 @@
     import { register } from './js/auth.js';
     import { showError, showSuccess } from './js/ui.js';
     import { initToasts } from './js/ui.js';
+    import { supabase } from './js/supabase-client.js';
 
     initToasts();
+
+    // Handle invitation link ?code= parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteCode = urlParams.get('code');
+    if (inviteCode) {
+      localStorage.setItem('inviteCode', inviteCode);
+    }
 
     const form = document.getElementById('registerForm');
     if (form) {
@@ -120,8 +128,20 @@
             document.getElementById('regLastName').value
           );
 
-          showSuccess('Cuenta creada. Ahora puedes iniciar sesión.');
-          setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+          showSuccess('¡Cuenta creada!');
+          // Check for pending invite code
+          const pendingCode = localStorage.getItem('inviteCode');
+          if (pendingCode) {
+            localStorage.removeItem('inviteCode');
+            try {
+              const { joinEvent } = await import('./js/events.js');
+              await joinEvent(pendingCode);
+              showSuccess('¡Te has unido al evento!');
+            } catch (err) {
+              showError(err.message || 'Error al unirse al evento');
+            }
+          }
+          setTimeout(() => { window.location.href = 'join.html'; }, 1000);
         } catch (error) {
           showError(error.message || 'Error al registrarse');
         } finally {

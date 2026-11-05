@@ -34,6 +34,19 @@
           Organiza intercambios de regalos con amigos, familia o compañeros de trabajo.
           Crea eventos, únete con un código y carga tu wishlist.
         </p>
+        <!-- Invitation choice panel when coming from an invite link -->
+        <div id="inviteChoicePanel" class="d-none mb-4">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 text-center">
+              <h5 class="card-title mb-3"><i class="bi bi-gift me-2"></i>Tienes una invitación a un evento</h5>
+              <p class="text-muted">¿Ya tienes cuenta o necesitas registrarte?</p>
+              <div class="d-flex gap-2 justify-content-center">
+                <button class="btn btn-ai" id="btnLoginInvite"><i class="bi bi-box-arrow-in-right me-2"></i>Iniciar sesión</button>
+                <button class="btn btn-outline-ai" id="btnRegisterInvite"><i class="bi bi-person-plus me-2"></i>Registrarse</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="row justify-content-center mt-5">
           <div class="col-md-8">
             <div class="card border-0 shadow-sm">
@@ -53,7 +66,7 @@
                   <button type="submit" class="btn btn-ai w-100 py-2">Ingresar</button>
                 </form>
                 <p class="mt-3 text-center small text-muted">
-                  ¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>
+                  ¿No tienes cuenta? <a href="register.html" id="registerLinkFromLogin">Regístrate aquí</a>
                 </p>
               </div>
             </div>
@@ -86,6 +99,19 @@
 
     initToasts();
 
+    // Handle invitation link ?code= parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteCode = urlParams.get('code');
+    if (inviteCode) {
+      localStorage.setItem('inviteCode', inviteCode);
+      document.getElementById('inviteChoicePanel').classList.remove('d-none');
+      // Link register button to register.html with code
+      document.getElementById('btnRegisterInvite').onclick = () => {
+        window.location.href = 'register.html?code=' + inviteCode;
+      };
+      document.getElementById('registerLinkFromLogin').href = 'register.html?code=' + inviteCode;
+    }
+
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
       loginForm.addEventListener('submit', async (e) => {
@@ -108,12 +134,12 @@
           await login(email, password);
           showSuccess('¡Bienvenido de vuelta!');
           // Check for pending invite code
-          const inviteCode = localStorage.getItem('inviteCode');
-          if (inviteCode) {
+          const pendingCode = localStorage.getItem('inviteCode');
+          if (pendingCode) {
             localStorage.removeItem('inviteCode');
             try {
               const { joinEvent } = await import('./js/events.js');
-              await joinEvent(inviteCode);
+              await joinEvent(pendingCode);
               showSuccess('¡Te has unido al evento!');
             } catch (err) {
               showError(err.message || 'Error al unirse al evento');
