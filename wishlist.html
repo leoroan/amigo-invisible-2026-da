@@ -71,6 +71,7 @@
     import { supabase } from './js/supabase-client.js';
     import { getCurrentUser } from './js/auth.js';
     import { getWishlistForUser } from './js/wishlist.js';
+    import { renderWishlistItems } from './js/wishlist.js';
     import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl } from './js/ui.js';
 
     initToasts();
@@ -120,7 +121,6 @@
         document.getElementById('wishlistContent').classList.remove('d-none');
         document.getElementById('wishlistItemsContainer').innerHTML = '';
 
-        import { renderWishlistItems } from './js/wishlist.js';
         renderWishlistItems(items, document.getElementById('wishlistItemsContainer'), { editable: false });
       } catch (error) {
         document.getElementById('wishlistLoading').innerHTML = '<p class="text-danger">Error al cargar</p>';
