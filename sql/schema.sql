@@ -276,6 +276,15 @@ begin
     raise exception 'Ya eres miembro de este evento.';
   end if;
 
+  -- Prevent joining after draw
+  select count(*) into v_member_count
+  from public.assignments
+  where event_id = v_event_id;
+
+  if v_member_count > 0 then
+    raise exception 'El sorteo ya se realizó. No se pueden agregar más participantes.';
+  end if;
+
   insert into public.event_members (event_id, user_id)
   values (v_event_id, auth.uid());
 
