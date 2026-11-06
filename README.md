@@ -155,3 +155,31 @@ Todos los estilos personalizados están en `/css/styles.css`. Usa las variables 
 ### Iconos
 
 Se usan Bootstrap Icons (`bi-*`). Ejemplos: `bi-gift`, `bi-person`, `bi-calendar`, `bi-shuffle`, `bi-lock-unlock`, `bi-box-arrow-right`.
+
+## Auditoría de seguridad
+
+**Fecha:** 2026-11-06. Detalle completo en `SECURITY.md`.
+
+| Severidad | Hallazgo | Estado |
+|---|---|---|
+| 🔴 Crítica | `public.reveal_event()` devuelve **todas** las asignaciones a cualquier usuario autenticado (rompe el secreto del sorteo). | Pendiente |
+| 🔴 Crítica | `js/config.js` via la clave de API de Supabase **commiteada** en el historial. | Pendiente (rotar clave + limpiar historial git) |
+| 🟠 Alta | `event.html` muestra el **revelado completo** a todos los miembros, no solo al creador. | Pendiente |
+| 🟠 Alta | Bucket `wishlist-images`: lectura pública y escritura sin restricción de carpeta. | Pendiente |
+| 🟡 Media | `escapeHtml` no escapa comillas (`"`/`'`). | Pendiente |
+| 🟡 Media | `schema.sql` repite definiciones de funciones RPC por revisiones anteriores. | Mantenimiento |
+| 🔵 Baja | `shares_event_with()` enumerable para usuarios autenticados. | Opcional |
+
+### Pendientes prioritarias
+
+1. Corregir `public.reveal_event()` (membresía + rol + ventana de tiempo).
+2. Rotar la clave de Supabase y retirar `js/config.js` del control de versiones.
+3. Revisar políticas de Storage (`wishlist-images`).
+4. Alinear `event.html` con el rol del creador vs. miembro.
+
+> El `.gitignore` ya incluye `js/config.js`, pero el archivo **está versionado** (aparece en `git ls-files`); por eso el paso 2 es obligatorio.
+
+### Reveal (actualización por la auditoría)
+
+1. Configura el `event_datetime` en el pasado para probar el reveal.
+2. **Pendiente:** el revelado se mostrará solo al creador; los miembros verán su propia asignación. Ver `SECURITY.md`.
