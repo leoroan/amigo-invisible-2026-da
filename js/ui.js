@@ -2,36 +2,43 @@
 // UI: toasts, helpers de render, formato de fechas
 // ============================================================================
 
+let toastSequence = 0;
+
 export function showToast(message, type = 'success', delay = 5000) {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
-  const toastId = 'toast-' + Date.now();
-  const bgClass = type === 'success' ? 'bg-success text-white' : 'bg-danger text-white';
-  const borderClass = type === 'success' ? 'border-success' : 'border-danger';
+  const isSuccess = type === 'success';
+  const toastElement = document.createElement('div');
+  toastElement.className = 'toast toast-custom';
+  toastElement.id = `toast-${++toastSequence}`;
+  toastElement.setAttribute('role', 'status');
+  toastElement.setAttribute('aria-live', isSuccess ? 'polite' : 'assertive');
+  toastElement.setAttribute('aria-atomic', 'true');
 
-  const toastHtml = `
-    <div id="${toastId}" class="toast toast-custom" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="${delay}">
-      <div class="toast-header ${bgClass} ${borderClass}">
-        <i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}-fill me-2"></i>
-        <strong class="me-auto">${type === 'success' ? 'Éxito' : 'Error'}</strong>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Cerrar"></button>
-      </div>
-      <div class="toast-body">
-        ${message}
-      </div>
-    </div>
-  `;
+  const header = document.createElement('div');
+  header.className = `toast-header ${isSuccess ? 'bg-success' : 'bg-danger'} text-white`;
+  const icon = document.createElement('i');
+  icon.className = `bi bi-${isSuccess ? 'check-circle' : 'exclamation-triangle'}-fill me-2`;
+  icon.setAttribute('aria-hidden', 'true');
+  const title = document.createElement('strong');
+  title.className = 'me-auto';
+  title.textContent = isSuccess ? 'Listo' : 'No se pudo completar';
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'btn-close btn-close-white';
+  closeButton.dataset.bsDismiss = 'toast';
+  closeButton.setAttribute('aria-label', 'Cerrar aviso');
+  header.append(icon, title, closeButton);
 
-  container.insertAdjacentHTML('beforeend', toastHtml);
+  const body = document.createElement('div');
+  body.className = 'toast-body';
+  body.textContent = String(message ?? '');
+  toastElement.append(header, body);
+  container.append(toastElement);
 
-  const toastElement = document.getElementById(toastId);
   const toast = new bootstrap.Toast(toastElement, { autohide: true, delay });
-
-  toastElement.addEventListener('hidden.bs.toast', () => {
-    toastElement.remove();
-  });
-
+  toastElement.addEventListener('hidden.bs.toast', () => toastElement.remove(), { once: true });
   toast.show();
 }
 
@@ -65,14 +72,14 @@ export function showSkeleton(container, count = 3) {
 
 export function formatDateShort(isoString) {
   const date = new Date(isoString);
-  return date.toLocaleDateString('es-ES', {
+  return date.toLocaleDateString('es-AR', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
 }
 
 export function formatDateTimeShort(isoString) {
   const date = new Date(isoString);
-  return date.toLocaleString('es-ES', {
+  return date.toLocaleString('es-AR', {
     day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
@@ -84,25 +91,38 @@ export function getDisplayName(profile) {
   return `${profile.first_name} ${profile.last_name}`;
 }
 
+export function getSafeHttpUrl(value) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 2048) return '';
+
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
 export function getAvatarUrl(profile) {
-  if (profile.avatar_url) return profile.avatar_url;
-  return null;
+  return getSafeHttpUrl(profile?.avatar_url) || null;
 }
 
 let _toastsInitialized = false;
 
 export function initToasts() {
-  // Singleton: solo inicializar una vez
   if (_toastsInitialized) return;
-  
-  // Asegurar que el contenedor de toasts exista
-  if (!document.getElementById('toast-container')) {
+
+  const existingContainer = document.querySelector('.toast-container');
+  if (existingContainer) {
+    existingContainer.id = 'toast-container';
+  } else {
     const container = document.createElement('div');
     container.id = 'toast-container';
     container.className = 'toast-container position-fixed top-0 end-0 p-3';
-    container.style.zIndex = '1055';
+    container.setAttribute('aria-live', 'polite');
+    container.setAttribute('aria-atomic', 'false');
     document.body.appendChild(container);
   }
-  
+
   _toastsInitialized = true;
 }

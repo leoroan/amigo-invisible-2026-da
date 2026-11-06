@@ -532,5 +532,479 @@ create policy "wishlist_image_authenticated_upload"
   with check (bucket_id = 'wishlist-images');
 
 -- ============================================================================
+-- ==========================================================================
+-- 8. ENDURECIMIENTO DE SEGURIDAD
+-- Las RPC críticas solo se ejecutan para usuarios autenticados. Las tablas
+-- de eventos y membresías se escriben mediante estas funciones, no por REST.
+-- ==========================================================================
+
+create or replace function public.is_event_member(p_event_id uuid)
+returns boolean
+language sql
+security definer
+stable
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.event_members em
+    where em.event_id = p_event_id
+      and em.user_id = auth.uid()
+  );
+$function$;
+
+create or replace function public.shares_event_with(p_user_id uuid)
+returns boolean
+language sql
+security definer
+stable
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.event_members own_member
+    join public.event_members other_member
+      on other_member.event_id = own_member.event_id
+    where own_member.user_id = auth.uid()
+      and other_member.user_id = p_user_id
+  );
+$function$;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  insert into public.profiles (id, first_name, last_name, alias, avatar_url, created_at)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'first_name', ''),
+    coalesce(new.raw_user_meta_data ->> 'last_name', ''),
+    null,
+    null,
+    pg_catalog.now()
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$function$;
+
+create or replace function public.create_event(
+  p_name text,
+  p_event_datetime timestamptz,
+  p_location text,
+  p_gift_min_value numeric,
+  p_gift_max_value numeric
+)
+returns public.events
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_event_code text;
+  v_new_event public.events%rowtype;
+  v_attempt integer := 0;
+begin
+  if auth.uid() is null then
+    raise exception 'Necesitás iniciar sesión para crear un evento.' using errcode = '28000';
+  end if;
+
+  if p_name is null or pg_catalog.length(pg_catalog.btrim(p_name)) not between 2 and 120 then
+    raise exception 'El nombre del evento debe tener entre 2 y 120 caracteres.';
+  end if;
+  if p_location is null or pg_catalog.length(pg_catalog.btrim(p_location)) not between 2 and 180 then
+    raise exception 'El lugar debe tener entre 2 y 180 caracteres.';
+  end if;
+  if p_event_datetime is null or p_event_datetime <= pg_catalog.now() then
+    raise exception 'La fecha del evento debe ser futura.';
+  end if;
+  if p_gift_min_value is null or p_gift_max_value is null
+     or p_gift_min_value < 0 or p_gift_max_value <= 0
+     or p_gift_max_value < p_gift_min_value then
+    raise exception 'Revisá el rango de presupuesto.';
+  end if;
+
+  loop
+    v_event_code := pg_catalog.upper(
+      pg_catalog.substr(pg_catalog.replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 12)
+    );
+    exit when not exists (
+      select 1 from public.events e where e.event_code = v_event_code
+    );
+    v_attempt := v_attempt + 1;
+    if v_attempt >= 10 then
+      raise exception 'No se pudo generar un código de invitación. Intentá de nuevo.';
+    end if;
+  end loop;
+
+  insert into public.events
+    (name, event_code, event_datetime, location, gift_min_value, gift_max_value, created_by)
+  values
+    (pg_catalog.btrim(p_name), v_event_code, p_event_datetime,
+     pg_catalog.btrim(p_location), p_gift_min_value, p_gift_max_value, auth.uid())
+  returning * into v_new_event;
+
+  insert into public.event_members (event_id, user_id)
+  values (v_new_event.id, auth.uid());
+
+  return v_new_event;
+end;
+$function$;
+
+create or replace function public.join_event(p_code text)
+returns setof public.events
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_event_id uuid;
+  v_code text;
+begin
+  if auth.uid() is null then
+    raise exception 'Iniciá sesión para aceptar esta invitación.' using errcode = '28000';
+  end if;
+
+  v_code := pg_catalog.upper(pg_catalog.btrim(p_code));
+  if v_code is null or v_code !~ '^([A-F0-9]{8}|[A-F0-9]{12})$' then
+    raise exception 'El código de invitación no es válido.';
+  end if;
+
+  select e.id into v_event_id
+  from public.events e
+  where e.event_code = v_code
+  for update;
+
+  if not found then
+    raise exception 'El código de invitación no existe.';
+  end if;
+  if exists (
+    select 1 from public.event_members em
+    where em.event_id = v_event_id and em.user_id = auth.uid()
+  ) then
+    return query select e.* from public.events e where e.id = v_event_id;
+    return;
+  end if;
+  if exists (
+    select 1 from public.assignments a where a.event_id = v_event_id
+  ) then
+    raise exception 'El sorteo ya se realizó. No se pueden sumar participantes.';
+  end if;
+  if exists (
+    select 1 from public.events e
+    where e.id = v_event_id and e.event_datetime <= pg_catalog.now()
+  ) then
+    raise exception 'Este evento ya ocurrió y no admite nuevos participantes.';
+  end if;
+
+  insert into public.event_members (event_id, user_id)
+  values (v_event_id, auth.uid());
+
+  return query
+  select e.* from public.events e where e.id = v_event_id;
+end;
+$function$;
+
+create or replace function public.run_draw(p_event_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_created_by uuid;
+  v_event_datetime timestamptz;
+  v_member_ids uuid[];
+  v_shuffled uuid[];
+  v_member_count integer;
+  v_loop_i integer;
+  v_rand_idx integer;
+  v_arr_len integer;
+  v_tmp uuid;
+  v_receiver uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Iniciá sesión para ejecutar el sorteo.' using errcode = '28000';
+  end if;
+
+  select e.created_by, e.event_datetime
+  into v_created_by, v_event_datetime
+  from public.events e
+  where e.id = p_event_id
+  for update;
+
+  if not found then raise exception 'Evento no encontrado.'; end if;
+  if v_created_by is distinct from auth.uid() then
+    raise exception 'Solo quien organizó el evento puede ejecutar el sorteo.';
+  end if;
+  if v_event_datetime <= pg_catalog.now() then
+    raise exception 'El sorteo debe realizarse antes de la fecha del evento.';
+  end if;
+  if exists (select 1 from public.assignments a where a.event_id = p_event_id) then
+    raise exception 'Este evento ya tiene un sorteo.';
+  end if;
+
+  select pg_catalog.count(*) into v_member_count
+  from public.event_members em where em.event_id = p_event_id;
+  if v_member_count < 2 then
+    raise exception 'Sumá al menos dos personas antes de sortear.';
+  end if;
+
+  select pg_catalog.array_agg(em.user_id order by em.user_id)
+  into v_member_ids
+  from public.event_members em
+  where em.event_id = p_event_id;
+
+  v_arr_len := pg_catalog.array_length(v_member_ids, 1);
+  v_shuffled := v_member_ids;
+
+  for v_loop_i in reverse v_arr_len..2 loop
+    v_rand_idx := pg_catalog.floor(pg_catalog.random() * v_loop_i + 1)::integer;
+    v_tmp := v_shuffled[v_rand_idx];
+    v_shuffled[v_rand_idx] := v_shuffled[v_loop_i];
+    v_shuffled[v_loop_i] := v_tmp;
+  end loop;
+
+  for v_loop_i in 1..v_arr_len loop
+    if v_loop_i = v_arr_len then
+      v_receiver := v_shuffled[1];
+    else
+      v_receiver := v_shuffled[v_loop_i + 1];
+    end if;
+    insert into public.assignments (event_id, giver_id, receiver_id)
+    values (p_event_id, v_shuffled[v_loop_i], v_receiver);
+  end loop;
+end;
+$function$;
+
+create or replace function public.get_my_assignment(p_event_id uuid)
+returns table (
+  id uuid,
+  event_id uuid,
+  giver_id uuid,
+  receiver_id uuid,
+  created_at timestamptz,
+  receiver_first_name text,
+  receiver_last_name text,
+  receiver_alias text,
+  receiver_avatar_url text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null then
+    raise exception 'Iniciá sesión para consultar tu asignación.' using errcode = '28000';
+  end if;
+  if not exists (
+    select 1 from public.event_members em
+    where em.event_id = p_event_id and em.user_id = auth.uid()
+  ) then
+    raise exception 'No formás parte de este evento.' using errcode = '42501';
+  end if;
+
+  return query
+  select a.id, a.event_id, a.giver_id, a.receiver_id, a.created_at,
+         receiver.first_name, receiver.last_name, receiver.alias, receiver.avatar_url
+  from public.assignments a
+  join public.profiles receiver on receiver.id = a.receiver_id
+  where a.event_id = p_event_id and a.giver_id = auth.uid();
+end;
+$function$;
+
+create or replace function public.reveal_event(p_event_id uuid)
+returns table (
+  giver_name text,
+  receiver_name text,
+  giver_alias text,
+  receiver_alias text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_event_datetime timestamptz;
+begin
+  if auth.uid() is null then
+    raise exception 'Iniciá sesión para ver los resultados.' using errcode = '28000';
+  end if;
+
+  select e.event_datetime into v_event_datetime
+  from public.events e where e.id = p_event_id;
+  if not found then raise exception 'Evento no encontrado.'; end if;
+  if not exists (
+    select 1 from public.event_members em
+    where em.event_id = p_event_id and em.user_id = auth.uid()
+  ) then
+    raise exception 'No formás parte de este evento.' using errcode = '42501';
+  end if;
+  if pg_catalog.now() < v_event_datetime then
+    raise exception 'El evento todavía no ocurrió.';
+  end if;
+
+  return query
+  select coalesce(giver.alias, giver.first_name || ' ' || giver.last_name),
+         coalesce(receiver.alias, receiver.first_name || ' ' || receiver.last_name),
+         giver.alias, receiver.alias
+  from public.assignments a
+  join public.profiles giver on giver.id = a.giver_id
+  join public.profiles receiver on receiver.id = a.receiver_id
+  where a.event_id = p_event_id
+  order by 1;
+end;
+$function$;
+
+create or replace function public.cancel_draw(p_event_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_created_by uuid;
+  v_event_datetime timestamptz;
+begin
+  if auth.uid() is null then
+    raise exception 'Iniciá sesión para administrar el sorteo.' using errcode = '28000';
+  end if;
+
+  select e.created_by, e.event_datetime
+  into v_created_by, v_event_datetime
+  from public.events e where e.id = p_event_id for update;
+  if not found then raise exception 'Evento no encontrado.'; end if;
+  if v_created_by is distinct from auth.uid() then
+    raise exception 'Solo quien organizó el evento puede cancelar el sorteo.';
+  end if;
+  if v_event_datetime <= pg_catalog.now() then
+    raise exception 'El sorteo no se puede cambiar después de la fecha del evento.';
+  end if;
+  if not exists (select 1 from public.assignments a where a.event_id = p_event_id) then
+    raise exception 'Este evento todavía no tiene un sorteo para cancelar.';
+  end if;
+
+  delete from public.assignments a where a.event_id = p_event_id;
+end;
+$function$;
+
+create or replace function public.prevent_event_date_change_after_draw()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.event_datetime is distinct from old.event_datetime
+     and exists (
+       select 1 from public.assignments a where a.event_id = old.id
+     ) then
+    raise exception 'La fecha no se puede cambiar después del sorteo.';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.prevent_event_date_change_after_draw() from public, anon, authenticated;
+drop trigger if exists prevent_event_date_change_after_draw on public.events;
+create trigger prevent_event_date_change_after_draw
+  before update of event_datetime on public.events
+  for each row execute function public.prevent_event_date_change_after_draw();
+
+-- Sin RPC, no se puede auto-sumar gente ni crear eventos sin su membresía inicial.
+drop policy if exists "events_insert_authenticated" on public.events;
+create policy "events_insert_authenticated"
+  on public.events for insert to authenticated with check (false);
+
+drop policy if exists "event_members_insert_own" on public.event_members;
+create policy "event_members_insert_own"
+  on public.event_members for insert to authenticated with check (false);
+
+drop policy if exists "event_members_delete_own_or_creator" on public.event_members;
+create policy "event_members_delete_own_or_creator"
+  on public.event_members for delete to authenticated
+  using (
+    not exists (
+      select 1 from public.assignments a
+      where a.event_id = event_members.event_id
+    )
+    and (
+      user_id = auth.uid()
+      or exists (
+        select 1 from public.events e
+        where e.id = event_members.event_id and e.created_by = auth.uid()
+      )
+    )
+  );
+
+-- Evita que perfiles o listas guarden protocolos ejecutables.
+do $constraints$
+begin
+  alter table public.profiles
+    add constraint profiles_avatar_url_http_check
+    check (avatar_url is null or avatar_url ~* '^https?://[^[:space:]]+$') not valid;
+exception when duplicate_object then null;
+end;
+$constraints$;
+
+do $constraints$
+begin
+  alter table public.wishlist_items
+    add constraint wishlist_urls_http_check
+    check (
+      (url is null or url ~* '^https?://[^[:space:]]+$')
+      and (image_url is null or image_url ~* '^https?://[^[:space:]]+$')
+    ) not valid;
+exception when duplicate_object then null;
+end;
+$constraints$;
+
+-- Los objetos públicos siguen siendo legibles sin sesión, pero solo cada usuario
+-- puede crear, reemplazar o borrar archivos bajo su propio prefijo de carpeta.
+drop policy if exists "avatar_authenticated_upload" on storage.objects;
+create policy "avatar_authenticated_upload"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+
+drop policy if exists "avatar_owner_update" on storage.objects;
+create policy "avatar_owner_update"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1])
+  with check (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+
+drop policy if exists "wishlist_image_authenticated_upload" on storage.objects;
+create policy "wishlist_image_authenticated_upload"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'wishlist-images'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+-- Funciones de política: disponibles a usuarios autenticados; nunca a anon.
+revoke all on function public.is_event_member(uuid) from public, anon;
+revoke all on function public.shares_event_with(uuid) from public, anon;
+grant execute on function public.is_event_member(uuid) to authenticated;
+grant execute on function public.shares_event_with(uuid) to authenticated;
+
+revoke all on function public.create_event(text, timestamptz, text, numeric, numeric) from public, anon;
+revoke all on function public.join_event(text) from public, anon;
+revoke all on function public.run_draw(uuid) from public, anon;
+revoke all on function public.get_my_assignment(uuid) from public, anon;
+revoke all on function public.reveal_event(uuid) from public, anon;
+revoke all on function public.cancel_draw(uuid) from public, anon;
+grant execute on function public.create_event(text, timestamptz, text, numeric, numeric) to authenticated;
+grant execute on function public.join_event(text) to authenticated;
+grant execute on function public.run_draw(uuid) to authenticated;
+grant execute on function public.get_my_assignment(uuid) to authenticated;
+grant execute on function public.reveal_event(uuid) to authenticated;
+grant execute on function public.cancel_draw(uuid) to authenticated;
+
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+grant execute on function public.handle_new_user() to supabase_auth_admin;
+
+-- ==========================================================================
 -- FIN DEL SCHEMA
 -- ============================================================================

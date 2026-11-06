@@ -3,15 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f5ef">
+  <meta name="description" content="Administrá tu perfil y prepará tu wishlist de regalos.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
   <title>Mi perfil - Amigo Invisible</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
 </head>
 <body>
   <nav class="navbar navbar-expand-lg navbar-light">
@@ -61,18 +66,18 @@
               <div class="card-body">
                 <form id="profileForm" class="needs-validation" novalidate>
                   <div class="mb-3">
-                    <label class="form-label">Nombre</label>
-                    <input type="text" class="form-control" id="editFirstName" required>
+                    <label class="form-label" for="editFirstName">Nombre</label>
+                    <input type="text" class="form-control" id="editFirstName" autocomplete="given-name" maxlength="80" required>
                     <div class="invalid-feedback">El nombre es obligatorio</div>
                   </div>
                   <div class="mb-3">
-                    <label class="form-label">Apellido</label>
-                    <input type="text" class="form-control" id="editLastName" required>
+                    <label class="form-label" for="editLastName">Apellido</label>
+                    <input type="text" class="form-control" id="editLastName" autocomplete="family-name" maxlength="80" required>
                     <div class="invalid-feedback">El apellido es obligatorio</div>
                   </div>
                   <div class="mb-4">
-                    <label class="form-label">Alias (opcional, se muestra públicamente)</label>
-                    <input type="text" class="form-control" id="editAlias" placeholder="Apodo">
+                    <label class="form-label" for="editAlias">Alias (opcional, se muestra públicamente)</label>
+                    <input type="text" class="form-control" id="editAlias" placeholder="Apodo" maxlength="60">
                   </div>
                   <button type="submit" class="btn btn-ai">Guardar cambios</button>
                 </form>
@@ -84,10 +89,11 @@
               <div class="card-header"><h5>Avatar</h5></div>
               <div class="card-body text-center">
                 <div class="mb-3">
-                  <label class="form-label">Subir foto de perfil</label>
-                  <input type="file" class="form-control" id="avatarInput" accept="image/*">
+                  <label class="form-label" for="avatarInput">Subir foto de perfil</label>
+                  <input type="file" class="form-control" id="avatarInput" accept=".jpg,.jpeg,.png,.webp" aria-describedby="avatarHelp">
+                  <div class="form-text" id="avatarHelp">JPG, PNG o WEBP; hasta 5 MB.</div>
                 </div>
-                <button class="btn btn-outline-ai" id="uploadAvatarBtn">Subir avatar</button>
+                <button type="button" class="btn btn-outline-ai" id="uploadAvatarBtn">Actualizar foto</button>
               </div>
             </div>
           </div>
@@ -117,7 +123,7 @@
     </div>
   </footer>
 
-  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055;"></div>
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="false"></div>
 
   <!-- Modal: Agregar item -->
   <div class="modal fade" id="addItemModal" tabindex="-1">
@@ -130,25 +136,25 @@
         <form id="addItemForm" class="needs-validation" novalidate>
           <div class="modal-body">
             <div class="mb-3">
-              <label class="form-label">Nombre del item</label>
-              <input type="text" class="form-control" id="itemName" required>
+              <label class="form-label" for="itemName">Nombre del regalo</label>
+              <input type="text" class="form-control" id="itemName" maxlength="120" required>
               <div class="invalid-feedback">El nombre es obligatorio</div>
             </div>
             <div class="mb-3">
-              <label class="form-label">Descripción</label>
-              <textarea class="form-control" id="itemDescription" rows="2"></textarea>
+              <label class="form-label" for="itemDescription">Descripción</label>
+              <textarea class="form-control" id="itemDescription" rows="2" maxlength="500"></textarea>
             </div>
             <div class="mb-3">
-              <label class="form-label">URL (opcional)</label>
-              <input type="url" class="form-control" id="itemUrl" placeholder="https://ejemplo.com/producto">
+              <label class="form-label" for="itemUrl">Enlace al producto (opcional)</label>
+              <input type="url" class="form-control" id="itemUrl" maxlength="2048" placeholder="https://ejemplo.com/producto">
             </div>
             <div class="mb-3">
-              <label class="form-label">Valor estimado (USD)</label>
-              <input type="number" class="form-control" id="itemValue" min="0" step="0.01">
+              <label class="form-label" for="itemValue">Valor estimado (USD)</label>
+              <input type="number" class="form-control" id="itemValue" min="0" max="1000000" step="0.01">
             </div>
             <div class="mb-3">
-              <label class="form-label">URL de imagen (opcional)</label>
-              <input type="url" class="form-control" id="itemImage" placeholder="https://ejemplo.com/imagen.jpg">
+              <label class="form-label" for="itemImage">Enlace a una imagen (opcional)</label>
+              <input type="url" class="form-control" id="itemImage" maxlength="2048" placeholder="https://ejemplo.com/imagen.jpg">
             </div>
           </div>
           <div class="modal-footer">
@@ -350,25 +356,25 @@
         <form id="editItemForm" class="needs-validation" novalidate>
           <div class="modal-body">
             <div class="mb-3">
-              <label class="form-label">Nombre del item</label>
-              <input type="text" class="form-control" id="editItemName" required>
+              <label class="form-label" for="editItemName">Nombre del regalo</label>
+              <input type="text" class="form-control" id="editItemName" maxlength="120" required>
               <div class="invalid-feedback">El nombre es obligatorio</div>
             </div>
             <div class="mb-3">
-              <label class="form-label">Descripción</label>
-              <textarea class="form-control" id="editItemDescription" rows="2"></textarea>
+              <label class="form-label" for="editItemDescription">Descripción</label>
+              <textarea class="form-control" id="editItemDescription" rows="2" maxlength="500"></textarea>
             </div>
             <div class="mb-3">
-              <label class="form-label">URL (opcional)</label>
-              <input type="url" class="form-control" id="editItemUrl" placeholder="https://ejemplo.com/producto">
+              <label class="form-label" for="editItemUrl">Enlace al producto (opcional)</label>
+              <input type="url" class="form-control" id="editItemUrl" maxlength="2048" placeholder="https://ejemplo.com/producto">
             </div>
             <div class="mb-3">
-              <label class="form-label">URL de imagen (opcional)</label>
-              <input type="url" class="form-control" id="editItemImage" placeholder="https://ejemplo.com/imagen.jpg">
+              <label class="form-label" for="editItemImage">Enlace a una imagen (opcional)</label>
+              <input type="url" class="form-control" id="editItemImage" maxlength="2048" placeholder="https://ejemplo.com/imagen.jpg">
             </div>
             <div class="mb-3">
-              <label class="form-label">Valor estimado (USD)</label>
-              <input type="number" class="form-control" id="editItemValue" min="0" step="0.01">
+              <label class="form-label" for="editItemValue">Valor estimado (USD)</label>
+              <input type="number" class="form-control" id="editItemValue" min="0" max="1000000" step="0.01">
             </div>
           </div>
           <div class="modal-footer">

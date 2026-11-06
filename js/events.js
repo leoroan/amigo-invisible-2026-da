@@ -1,5 +1,4 @@
 import { supabase } from './supabase-client.js';
-import { showToast, showError, showSuccess } from './ui.js';
 import { getCurrentUser } from './auth.js';
 
 // ============================================================================
@@ -7,20 +6,37 @@ import { getCurrentUser } from './auth.js';
 // ============================================================================
 
 export async function createEvent(formData) {
+  const name = String(formData.name || '').trim();
+  const location = String(formData.location || '').trim();
+  const minValue = Number(formData.gift_min_value);
+  const maxValue = Number(formData.gift_max_value);
+  const eventTime = new Date(formData.event_datetime).getTime();
+
+  if (name.length < 2 || name.length > 120) throw new Error('El nombre debe tener entre 2 y 120 caracteres.');
+  if (location.length < 2 || location.length > 180) throw new Error('El lugar debe tener entre 2 y 180 caracteres.');
+  if (!Number.isFinite(eventTime) || eventTime <= Date.now()) throw new Error('Elegí una fecha futura para el encuentro.');
+  if (!Number.isFinite(minValue) || !Number.isFinite(maxValue) || minValue < 0 || maxValue <= 0 || maxValue < minValue) {
+    throw new Error('Revisá el rango de presupuesto.');
+  }
+
   const { data, error } = await supabase.rpc('create_event', {
-    p_name: formData.name,
+    p_name: name,
     p_event_datetime: formData.event_datetime,
-    p_location: formData.location,
-    p_gift_min_value: formData.gift_min_value,
-    p_gift_max_value: formData.gift_max_value,
+    p_location: location,
+    p_gift_min_value: minValue,
+    p_gift_max_value: maxValue,
   });
 
   if (error) throw error;
-  return data;
+  return Array.isArray(data) ? data[0] : data;
 }
 
 export async function joinEvent(eventCode) {
-  const { data, error } = await supabase.rpc('join_event', { p_code: eventCode });
+  const normalizedCode = String(eventCode || '').trim().toUpperCase();
+  if (!/^(?:[A-F0-9]{8}|[A-F0-9]{12})$/.test(normalizedCode)) {
+    throw new Error('El código de invitación no tiene un formato válido.');
+  }
+  const { data, error } = await supabase.rpc('join_event', { p_code: normalizedCode });
   if (error) throw error;
   return data[0]; // join_event returns setof events
 }
@@ -92,7 +108,8 @@ export async function getMyAssignment(eventId) {
     return data;
   } catch (error) {
     // Si no hay assignment o error de RPC, devolver array vacío
-    if (error.code === 'PGRST116' || error.message.includes('does not exist') || error.message.includes('no rows')) {
+    const message = String(error.message || '').toLowerCase();
+    if (error.code === 'PGRST116' || message.includes('does not exist') || message.includes('no rows')) {
       return [];
     }
     throw error;
@@ -124,7 +141,7 @@ export function formatEventCode(code) {
 
 export function formatDateTime(isoString) {
   const date = new Date(isoString);
-  return date.toLocaleString('es-ES', {
+  return date.toLocaleString('es-AR', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',

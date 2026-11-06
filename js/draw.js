@@ -1,5 +1,6 @@
 import { runDraw, cancelDraw, getMyAssignment, revealEvent, hasAssignments, getEventStatus } from './events.js';
-import { showToast, showError, showSuccess } from './ui.js';
+import { showError, showSuccess } from './ui.js';
+import { supabase } from './supabase-client.js';
 
 // ============================================================================
 // Draw: sorteo y reveal
@@ -53,28 +54,26 @@ export function getReceiverDisplayName(profile) {
   if (profile.alias) return profile.alias;
   return `${profile.first_name} ${profile.last_name}`;
 }
-// Ocultar asignación con presión prolongada - usa clases en lugar de IDs hardcodeados
-export function setupAssignmentReveal() {
-  const revealEl = document.querySelector('.assignment-receiver-hidden');
-  const revealBtn = document.querySelector('.assignment-reveal-btn');
+export function setupAssignmentReveal(root = document) {
+  const revealEl = root.querySelector('.assignment-receiver-hidden');
+  const revealBtn = root.querySelector('.assignment-reveal-btn');
+  const wishlistLink = root.querySelector('.assignment-wishlist-link');
 
-  if (revealBtn && revealEl) {
-    const show = () => { revealEl.style.display = 'block'; };
-    const hide = () => { revealEl.style.display = 'none'; };
+  if (!revealBtn || !revealEl) return;
 
-    revealBtn.addEventListener('mousedown', show);
-    revealBtn.addEventListener('mouseup', hide);
-    revealBtn.addEventListener('mouseleave', hide);
-    // Touch
-    revealBtn.addEventListener('touchstart', (e) => { e.preventDefault(); show(); }, { passive: false });
-    revealBtn.addEventListener('touchend', hide);
-  }
+  revealBtn.addEventListener('click', () => {
+    const isRevealing = revealEl.hidden;
+    revealEl.hidden = !isRevealing;
+    revealBtn.setAttribute('aria-expanded', String(isRevealing));
+    revealBtn.textContent = isRevealing ? 'Ocultar asignación' : 'Ver quién te tocó';
+    if (wishlistLink) wishlistLink.hidden = !isRevealing;
+  });
 }
 
 // Generar link de invitación
 export function generateInvitationLink(eventCode, baseUrl) {
   const base = baseUrl || (window.location.origin + window.location.pathname.replace(/[^/]+$/, ''));
-  return `${base}join.html?code=${eventCode}`;
+  return `${base}join.html?code=${encodeURIComponent(eventCode)}`;
 }
 
 // Verificar si el sorteo ya se hizo (para deshabilitar unirse)
@@ -84,8 +83,8 @@ export async function canJoinEvent(eventId) {
     .select('id')
     .eq('event_id', eventId)
     .limit(1);
-  if (error) return true; // Si hay error, permitir
-  return data.length === 0; // Solo si NO hay asignaciones
+  if (error) return false;
+  return data.length === 0;
 }
 export async function cancelDrawEvent(eventId) {
   return cancelDraw(eventId);
