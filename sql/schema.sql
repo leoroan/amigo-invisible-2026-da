@@ -69,8 +69,9 @@ create index if not exists idx_assignments_event_id   on assignments(event_id);
 create index if not exists idx_assignments_giver_id   on assignments(giver_id);
 create index if not exists idx_assignments_receiver_id on assignments(receiver_id);
 create index if not exists idx_events_created_by      on events(created_by);
-
-
+-- Índices compuestos para consultas de asignaciones
+create index if not exists idx_assignments_event_giver   on assignments(event_id, giver_id);
+create index if not exists idx_assignments_event_receiver on assignments(event_id, receiver_id);
 -- ============================================================================
 -- 3. HELPERS SECURITY DEFINER (rompen recursión de RLS)
 -- ============================================================================
@@ -468,6 +469,7 @@ set search_path = public
 as $$
 declare
   v_created_by uuid;
+  v_assignment_count int;
 begin
   select created_by into v_created_by from public.events where id = p_event_id;
   if not found then raise exception 'Evento no encontrado.'; end if;
@@ -475,11 +477,16 @@ begin
     raise exception 'Solo el creador del evento puede cancelar el sorteo.';
   end if;
 
+  select count(*) into v_assignment_count
+  from public.assignments where event_id = p_event_id;
+
+  if v_assignment_count = 0 then
+    raise exception 'No hay sorteo para cancelar en este evento.';
+  end if;
+
   delete from public.assignments where event_id = p_event_id;
 end;
-$$;
-
--- ============================================================================
+$$;-- ============================================================================
 -- 7. STORAGE
 -- ============================================================================
 insert into storage.buckets (id, name, public)

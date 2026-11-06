@@ -89,7 +89,12 @@ export function getAvatarUrl(profile) {
   return null;
 }
 
+let _toastsInitialized = false;
+
 export function initToasts() {
+  // Singleton: solo inicializar una vez
+  if (_toastsInitialized) return;
+  
   // Asegurar que el contenedor de toasts exista
   if (!document.getElementById('toast-container')) {
     const container = document.createElement('div');
@@ -98,4 +103,6 @@ export function initToasts() {
     container.style.zIndex = '1055';
     document.body.appendChild(container);
   }
+  
+  _toastsInitialized = true;
 }

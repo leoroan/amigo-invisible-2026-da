@@ -5,8 +5,9 @@ import { showToast, showError, showSuccess } from './ui.js';
 // Auth: login, registro, logout, sesión
 // ============================================================================
 
-export function isLoggedIn() {
-  return !!localStorage.getItem('sb-access-token') || !!supabase.auth.getUser();
+export async function isLoggedIn() {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  return !error && !!user;
 }
 
 export async function getCurrentUser() {
@@ -110,6 +111,10 @@ export async function uploadAvatar(file) {
 // Inicializar listener de cambios de auth
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') {
-    window.location.href = 'index.html';
+    // Solo redirigir si no estamos ya en index.html
+    if (!window.location.pathname.endsWith('index.html') && 
+        !window.location.pathname.endsWith('/')) {
+      window.location.href = 'index.html';
+    }
   }
 });

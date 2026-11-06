@@ -86,9 +86,17 @@ export async function runDraw(eventId) {
 }
 
 export async function getMyAssignment(eventId) {
-  const { data, error } = await supabase.rpc('get_my_assignment', { p_event_id: eventId });
-  if (error) throw error;
-  return data;
+  try {
+    const { data, error } = await supabase.rpc('get_my_assignment', { p_event_id: eventId });
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    // Si no hay assignment o error de RPC, devolver array vacío
+    if (error.code === 'PGRST116' || error.message.includes('does not exist') || error.message.includes('no rows')) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 export async function revealEvent(eventId) {

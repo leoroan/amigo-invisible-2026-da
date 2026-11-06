@@ -151,28 +151,6 @@ export function renderWishlistItems(items, container, options = {}) {
 }
 
 
-  container.innerHTML = items.map(item => `
-    <div class="wishlist-item-card" data-id="${item.id}">
-      ${showImage && item.image_url
-        ? `<img src="${item.image_url}" alt="${item.name}" class="wishlist-item-image">`
-        : `<div class="wishlist-item-image"><i class="bi bi-gift"></i></div>`}
-      <div class="wishlist-item-info">
-        <div class="wishlist-item-name">${escapeHtml(item.name)}</div>
-        ${item.description ? `<div class="wishlist-item-desc text-truncate-2">${escapeHtml(item.description)}</div>` : ''}
-        ${item.estimated_value !== null && item.estimated_value !== undefined
-          ? `<div class="wishlist-item-value">${formatCurrency(item.estimated_value)}</div>`
-          : ''}
-        ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" class="text-ai"><i class="bi bi-box-arrow-up-right"></i> Ver producto</a>` : ''}
-      </div>
-      ${editable ? `
-      <div class="wishlist-item-actions">
-        <button class="btn btn-sm btn-outline-ai edit-wishlist" data-id="${item.id}"><i class="bi bi-pencil"></i></button>
-        <button class="btn btn-sm btn-outline-danger delete-wishlist" data-id="${item.id}"><i class="bi bi-trash"></i></button>
-      </div>
-      ` : ''}
-    </div>
-  `).join('');
-}
 
 function escapeHtml(text) {
   if (!text) return '';

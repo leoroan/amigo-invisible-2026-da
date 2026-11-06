@@ -37,7 +37,6 @@
   </nav>
 
   <main class="py-4">
-  <main class="py-4">
     <div class="container">
       <div id="eventLoading" class="text-center py-5">
         <div class="spinner-border-ai text-ai" role="status"></div>
@@ -187,10 +186,36 @@
         document.getElementById('eventMin').textContent = parseFloat(currentEvent.gift_min_value);
         document.getElementById('eventMax').textContent = parseFloat(currentEvent.gift_max_value);
 
-        // Invitation link
+        // Invitation link (only show for creator)
         const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
         const inviteLink = baseUrl + 'join.html?code=' + currentEvent.event_code;
         document.getElementById('inviteLinkInput').value = inviteLink;
+        // Show/hide invitation link input based on whether user is creator
+        const inviteLinkContainer = document.querySelector('.invitation-link');
+        if (inviteLinkContainer) {
+          inviteLinkContainer.style.display = isCreator ? 'block' : 'none';
+        }
+
+        // Copy invitation link button in header (for creator)
+        const copyInviteLinkBtn = document.getElementById('copyInviteLinkBtn');
+        if (copyInviteLinkBtn) {
+          copyInviteLinkBtn.addEventListener('click', async () => {
+            const link = document.getElementById('inviteLinkInput').value;
+            if (!link) return;
+            try {
+              await navigator.clipboard.writeText(link);
+              const btn = document.getElementById('copyInviteLinkBtn');
+              btn.innerHTML = '<i class="bi bi-check"></i> ¡Copiado!';
+              btn.classList.add('btn-success');
+              setTimeout(() => {
+                btn.innerHTML = '<i class="bi bi-copy me-1"></i>Copiar link';
+                btn.classList.remove('btn-success');
+              }, 2000);
+            } catch (err) {
+              console.error('Error copying invite link:', err);
+            }
+          });
+        }
 
         const members = await getEventMembers(eventId);
         const membersGrid = document.getElementById('membersGrid');
@@ -397,8 +422,20 @@
           });
           document.getElementById('copyInviteLinkBtn2').addEventListener('click', async () => {
             const link = document.getElementById('inviteLinkInput').value;
-            await navigator.clipboard.writeText(link);
-            showSuccess('Link copiado');
+            if (!link) return;
+            try {
+              await navigator.clipboard.writeText(link);
+              const btn = document.getElementById('copyInviteLinkBtn2');
+              const originalHtml = btn.innerHTML;
+              btn.innerHTML = '<i class="bi bi-check"></i> ¡Copiado!';
+              btn.classList.add('btn-success');
+              setTimeout(() => {
+                btn.innerHTML = originalHtml;
+                btn.classList.remove('btn-success');
+              }, 2000);
+            } catch (err) {
+              showError('Error al copiar enlace');
+            }
           });
         }
       }

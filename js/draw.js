@@ -53,30 +53,21 @@ export function getReceiverDisplayName(profile) {
   if (profile.alias) return profile.alias;
   return `${profile.first_name} ${profile.last_name}`;
 }
-// Ocultar asignación con presión prolongada
+// Ocultar asignación con presión prolongada - usa clases en lugar de IDs hardcodeados
 export function setupAssignmentReveal() {
-  const revealEl = document.getElementById('assignmentReveal');
-  const revealBtn = document.getElementById('assignmentRevealBtn');
-  const wishlistBtn = document.getElementById('assignmentWishlistBtn');
+  const revealEl = document.querySelector('.assignment-receiver-hidden');
+  const revealBtn = document.querySelector('.assignment-reveal-btn');
 
-  if (revealBtn) {
-    revealBtn.addEventListener('mousedown', () => {
-      if (revealEl) revealEl.style.display = 'block';
-    });
-    revealBtn.addEventListener('mouseup', () => {
-      if (revealEl) revealEl.style.display = 'none';
-    });
-    revealBtn.addEventListener('mouseleave', () => {
-      if (revealEl) revealEl.style.display = 'none';
-    });
+  if (revealBtn && revealEl) {
+    const show = () => { revealEl.style.display = 'block'; };
+    const hide = () => { revealEl.style.display = 'none'; };
+
+    revealBtn.addEventListener('mousedown', show);
+    revealBtn.addEventListener('mouseup', hide);
+    revealBtn.addEventListener('mouseleave', hide);
     // Touch
-    revealBtn.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      if (revealEl) revealEl.style.display = 'block';
-    }, { passive: false });
-    revealBtn.addEventListener('touchend', () => {
-      if (revealEl) revealEl.style.display = 'none';
-    });
+    revealBtn.addEventListener('touchstart', (e) => { e.preventDefault(); show(); }, { passive: false });
+    revealBtn.addEventListener('touchend', hide);
   }
 }
 
