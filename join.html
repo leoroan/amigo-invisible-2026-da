@@ -737,7 +737,10 @@
     async function initialize() {
       try {
         const { data, error } = await supabase.auth.getUser();
-        if (error) throw error;
+        if (error) {
+          // En modo incógnito o sin sesión, intentamos igual procesar el código si existe
+          console.warn('[Amigo Invisible] Error al obtener usuario, pero continuando con el código de invitación:', error);
+        }
 
         currentUser = data?.user || null;
 
@@ -747,34 +750,36 @@
         const hasInviteCode = urlParams.has('code');
         const isValidInviteCode = /^(?:[A-F0-9]{8}|[A-F0-9]{12})$/.test(inviteCode);
 
-        if (!currentUser) {
-          const query = isValidInviteCode
-            ? `?${new URLSearchParams({ code: inviteCode }).toString()}`
-            : '';
+        if (!currentUser && isValidInviteCode) {
+          // Sin usuario pero hay código válido: enviar a index.html para que elija login/registro
+          const query = `?${new URLSearchParams({ code: inviteCode }).toString()}`;
           window.location.replace(`index.html${query}`);
           return;
         }
 
-        if (hasInviteCode) {
-          if (!isValidInviteCode) {
-            showError('El código de invitación no tiene un formato válido.');
-          } else {
-            try {
-              await joinEvent(inviteCode);
-              showSuccess('¡Te sumaste al evento!');
-              // Evita volver a procesar el mismo código al recargar.
-              window.history.replaceState({}, document.title, window.location.pathname);
-            } catch (error) {
-              showError(error.message || 'No pudimos aceptar la invitación.');
-            }
+        if (currentUser && hasInviteCode && isValidInviteCode) {
+          // Ya hay usuario con código válido: unirse directamente
+          try {
+            await joinEvent(inviteCode);
+            showSuccess('¡Te sumaste al evento!');
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch (error) {
+            showError(error.message || 'No pudimos aceptar la invitación.');
           }
         }
 
         await loadUserProfile();
         await loadEvents();
       } catch (error) {
-        console.error('[Amigo Invisible] Error al iniciar la página:', error);
-        showError('No se pudo iniciar la página. Actualizá e intentá nuevamente.');
+        // Si falla todo, intentar aun así redirigir si hay código de invitación
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteCode = (urlParams.get('code') || '').trim().toUpperCase();
+        const isValidInviteCode = /^(?:[A-F0-9]{8}|[A-F0-9]{12})$/.test(inviteCode);
+        if (isValidInviteCode) {
+          window.location.replace(`index.html?${new URLSearchParams({ code: inviteCode }).toString()}`);
+        } else {
+          showError('No se pudo iniciar la página. Actualizá e intentá nuevamente.');
+        }
       }
     }
 
