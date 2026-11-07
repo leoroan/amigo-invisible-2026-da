@@ -49,7 +49,7 @@ export async function getMyEvents() {
     .from('events')
     .select(`
       *,
-      event_members(user_id)
+      event_members!inner(user_id)
     `)
     .eq('event_members.user_id', user.id)
     .order('created_at', { ascending: false });
