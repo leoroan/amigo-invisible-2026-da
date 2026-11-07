@@ -1,5 +1,5 @@
 import { supabase } from './supabase-client.js';
-import { getSafeHttpUrl } from './ui.js';
+import { formatCurrency, getSafeHttpUrl } from './ui.js';
 import { getCurrentUser } from './auth.js';
 
 // ============================================================================
@@ -137,14 +137,7 @@ export async function uploadWishlistImage(file) {
   return publicUrl;
 }
 
-export function formatCurrency(value) {
-  if (value === null || value === undefined || value === '') return 'No especificado';
-  return new Intl.NumberFormat('es-AR', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-  }).format(value);
-}
+export { formatCurrency };
 
 export function renderWishlistItems(items, container, options = {}) {
   const { editable = false, showImage = true } = options;

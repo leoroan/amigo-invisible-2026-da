@@ -85,6 +85,15 @@ export function formatDateTimeShort(isoString) {
   });
 }
 
+export function formatCurrency(value) {
+  if (value === null || value === undefined || value === '') return 'No especificado';
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+  }).format(value);
+}
+
 export function getDisplayName(profile) {
   if (!profile) return 'Usuario';
   if (profile.alias) return profile.alias;
