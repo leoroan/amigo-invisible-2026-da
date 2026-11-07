@@ -146,7 +146,7 @@
   <script type="module" src="./js/draw.js"></script>
   <script type="module">
     import { getCurrentUser, getCurrentProfile, logout } from './js/auth.js';
-    import { getEventById, getEventMembers, isEventCreator, hasAssignments, runDraw, getMyAssignment, revealEvent, formatDateTime, getEventStatus } from './js/events.js';
+    import { getEventById, getEventMembers, hasAssignments, runDraw, getMyAssignment, revealEvent, formatDateTime, getEventStatus } from './js/events.js';
     import { executeDraw, cancelDrawEvent, fetchMyAssignment, fetchReveal, isEventRevealed, setupAssignmentReveal } from './js/draw.js';
     import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl, getSafeHttpUrl } from './js/ui.js';
 
@@ -178,10 +178,33 @@
       }
     }
 
+    async function loadEventMembers(membersGrid) {
+      try {
+        const members = await getEventMembers(eventId);
+        membersGrid.innerHTML = members.map((member) => {
+          const profile = member.profiles || {};
+          const avatar = getSafeHttpUrl(profile.avatar_url);
+          const name = profile.alias?.trim()
+            || [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim()
+            || 'Participante';
+          return `
+            <div class="member-card">
+              ${avatar ? `<img src="${escapeHtml(avatar)}" class="member-avatar" alt="" loading="lazy">` : `<div class="member-avatar-placeholder" aria-hidden="true"><i class="bi bi-person"></i></div>`}
+              <div class="member-name">${escapeHtml(name)}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('No se pudo cargar la lista de participantes:', error);
+        membersGrid.innerHTML = '<p class="text-muted" role="status">No se pudo cargar la lista de participantes.</p>';
+      }
+    }
+
     async function loadEvent() {
       try {
         currentEvent = await getEventById(eventId);
-        isCreator = await isEventCreator(eventId);
+        const user = await getCurrentUser();
+        isCreator = Boolean(user && currentEvent.created_by === user.id);
 
         document.getElementById('eventTitle').textContent = currentEvent.name;
         document.getElementById('eventCodeDisplay').textContent = currentEvent.event_code.toUpperCase();
@@ -190,17 +213,14 @@
         document.getElementById('eventMin').textContent = parseFloat(currentEvent.gift_min_value);
         document.getElementById('eventMax').textContent = parseFloat(currentEvent.gift_max_value);
 
-        // Invitation link (only show for creator)
         const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
         const inviteLink = baseUrl + 'join.html?code=' + currentEvent.event_code;
         document.getElementById('inviteLinkInput').value = inviteLink;
-        // Show/hide invitation link input based on whether user is creator
         const inviteLinkContainer = document.querySelector('.invitation-link');
         if (inviteLinkContainer) {
           inviteLinkContainer.style.display = isCreator ? 'block' : 'none';
         }
 
-        // Copy invitation link button in header (for creator)
         const copyInviteLinkBtn = document.getElementById('copyInviteLinkBtn');
         if (copyInviteLinkBtn) {
           copyInviteLinkBtn.addEventListener('click', async () => {
@@ -221,28 +241,18 @@
           });
         }
 
-        const members = await getEventMembers(eventId);
-        const membersGrid = document.getElementById('membersGrid');
-        membersGrid.innerHTML = members.map(m => {
-          const p = m.profiles;
-          const avatar = getSafeHttpUrl(p.avatar_url);
-          const name = p.alias || `${p.first_name} ${p.last_name}`;
-          return `
-            <div class="member-card">
-              ${avatar ? `<img src="${escapeHtml(avatar)}" class="member-avatar" alt="" loading="lazy">` : `<div class="member-avatar-placeholder" aria-hidden="true"><i class="bi bi-person"></i></div>`}
-              <div class="member-name">${escapeHtml(name)}</div>
-            </div>
-          `;
-        }).join('');
-
         setupCountdown(currentEvent.event_datetime);
-        setupDrawUI();
-
         eventLoading.classList.add('d-none');
         eventContent.classList.remove('d-none');
+
+        void loadEventMembers(document.getElementById('membersGrid'));
+        void setupDrawUI().catch((error) => {
+          console.error('No se pudo cargar el estado del sorteo:', error);
+          drawSection.innerHTML = '<div class="alert alert-warning" role="status">El evento está disponible, pero no se pudo cargar el estado del sorteo. Recargá la página para reintentar.</div>';
+        });
       } catch (error) {
-        eventLoading.innerHTML = '<p class="text-danger">Error al cargar evento</p>';
-        console.error(error);
+        console.error('No se pudo abrir el evento:', error);
+        eventLoading.innerHTML = '<div class="alert alert-danger" role="alert">No pudimos abrir este evento. Iniciá sesión con la cuenta invitada o volvé a tus eventos para entrar con el código.</div><a href="join.html" class="btn btn-ai mt-3">Volver a mis eventos</a>';
       }
     }
 

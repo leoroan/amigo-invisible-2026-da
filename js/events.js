@@ -28,7 +28,22 @@ export async function createEvent(formData) {
   });
 
   if (error) throw error;
-  return Array.isArray(data) ? data[0] : data;
+  const event = Array.isArray(data) ? data[0] : data;
+  if (!event?.event_code) throw new Error('No pudimos recuperar el evento recién creado.');
+
+  const { error: membershipError } = await supabase.rpc('join_event', {
+    p_code: event.event_code,
+  });
+  const membershipMessage = String(membershipError?.message || '').toLowerCase();
+  const alreadyMember = membershipMessage.includes('ya eres miembro') || membershipMessage.includes('already a member');
+  if (membershipError && !alreadyMember) {
+    return {
+      ...event,
+      accessWarning: 'El evento se creó, pero no pudimos confirmar tu acceso. Conservá el código de invitación e intentá unirte nuevamente.'
+    };
+  }
+
+  return event;
 }
 
 export async function joinEvent(eventCode) {
@@ -38,7 +53,7 @@ export async function joinEvent(eventCode) {
   }
   const { data, error } = await supabase.rpc('join_event', { p_code: normalizedCode });
   if (error) throw error;
-  return data[0]; // join_event returns setof events
+  return Array.isArray(data) ? data[0] : data;
 }
 
 export async function getMyEvents() {
@@ -46,16 +61,16 @@ export async function getMyEvents() {
   if (!user) return [];
 
   const { data, error } = await supabase
-    .from('events')
-    .select(`
-      *,
-      event_members!inner(user_id)
-    `)
-    .eq('event_members.user_id', user.id)
-    .order('created_at', { ascending: false });
+    .from('event_members')
+    .select('event_id, events!inner(*)')
+    .eq('user_id', user.id);
 
   if (error) throw error;
-  return data;
+
+  return data
+    .map(({ events }) => (Array.isArray(events) ? events[0] : events))
+    .filter(Boolean)
+    .sort((first, second) => new Date(second.created_at) - new Date(first.created_at));
 }
 
 export async function getEventById(eventId) {

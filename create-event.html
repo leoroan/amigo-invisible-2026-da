@@ -105,7 +105,7 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-outline-secondary btn-sm" id="copyCodeBtn"><i class="bi bi-copy me-1"></i>Código evento</button>
-          <a href="join.html" class="btn btn-ai">Ir a mis eventos</a>
+          <a href="join.html" class="btn btn-ai" id="createdEventLink">Ver evento</a>
         </div>
       </div>
     </div>
@@ -164,12 +164,17 @@
             gift_max_value: maxVal,
           });
 
-          showSuccess('Evento creado');
+          if (event.accessWarning) {
+            showError(event.accessWarning);
+          } else {
+            showSuccess('Evento creado');
+          }
           const code = event.event_code.toUpperCase();
           document.getElementById('displayEventCode').textContent = code;
           const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
           const inviteLink = `${baseUrl}join.html?${new URLSearchParams({ code })}`;
           document.getElementById('displayInviteLink').value = inviteLink;
+          document.getElementById('createdEventLink').href = `event.html?id=${encodeURIComponent(event.id)}`;
           new bootstrap.Modal(document.getElementById('eventCodeModal')).show();
         } catch (error) {
           showError(error.message || 'No pudimos crear el evento. Intentá de nuevo.');
