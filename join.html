@@ -168,24 +168,30 @@
     }
 
     async function loadEvents() {
+      eventsLoading.classList.remove('d-none');
+      eventsEmpty.classList.add('d-none');
+      eventsContainer.classList.add('d-none');
+      eventsLoading.innerHTML = '<div class="spinner-border-ai text-ai" role="status"></div><p class="mt-3 text-muted">Cargando tus eventos...</p>';
+
       try {
-        const events = await getMyEvents();
+        const events = await getMyEvents(user.data?.user?.id);
         eventsLoading.classList.add('d-none');
 
         if (!events || events.length === 0) {
+          eventsContainer.innerHTML = '';
           eventsEmpty.classList.remove('d-none');
           return;
         }
 
         eventsEmpty.classList.add('d-none');
         eventsContainer.classList.remove('d-none');
-        const user = await getCurrentUser();
+        const currentUserId = user.data?.user?.id;
 
         eventsContainer.innerHTML = events.map(event => {
           const status = getEventStatus(event);
           const statusClass = status === 'completed' ? 'status-completed' : 'status-active';
           const statusText = status === 'completed' ? 'Finalizado' : 'Activo';
-          const isCreator = event.created_by === user.id;
+          const isCreator = event.created_by === currentUserId;
 
           return `
             <div class="col-md-6 col-lg-4">
@@ -247,7 +253,11 @@
           });
         });
       } catch (error) {
-        eventsLoading.innerHTML = '<p class="text-danger">Error al cargar eventos</p>';
+        console.error('[Amigo Invisible] Error al cargar eventos:', error);
+        eventsContainer.classList.add('d-none');
+        eventsLoading.classList.remove('d-none');
+        eventsLoading.innerHTML = '<div class="text-center"><p class="text-danger" role="alert">No se pudieron cargar tus eventos.</p><button type="button" class="btn btn-outline-ai" id="retryEventsButton">Reintentar</button></div>';
+        document.getElementById('retryEventsButton').addEventListener('click', loadEvents, { once: true });
       }
     }
 

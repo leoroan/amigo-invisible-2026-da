@@ -56,14 +56,14 @@ export async function joinEvent(eventCode) {
   return Array.isArray(data) ? data[0] : data;
 }
 
-export async function getMyEvents() {
-  const user = await getCurrentUser();
-  if (!user) return [];
+export async function getMyEvents(userId = null) {
+  const currentUser = userId ? { id: userId } : await getCurrentUser();
+  if (!currentUser?.id) return [];
 
   const { data, error } = await supabase
     .from('event_members')
     .select('event_id, events!inner(*)')
-    .eq('user_id', user.id);
+    .eq('user_id', currentUser.id);
 
   if (error) throw error;
 
