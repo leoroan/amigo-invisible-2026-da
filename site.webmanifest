@@ -1,7 +1,7 @@
 {
   "name": "Amigo Invisible",
   "short_name": "Amigo Invisible",
-  "start_url": "./index.html",
+  "start_url": "./index/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f5ef",

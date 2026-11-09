@@ -72,8 +72,9 @@ export function setupAssignmentReveal(root = document) {
 
 // Generar link de invitación
 export function generateInvitationLink(eventCode, baseUrl) {
-  const base = baseUrl || (window.location.origin + window.location.pathname.replace(/[^/]+$/, ''));
-  return `${base}join.html?code=${encodeURIComponent(eventCode)}`;
+  const inviteUrl = new URL('join/', baseUrl || new URL('../', import.meta.url));
+  inviteUrl.searchParams.set('code', eventCode);
+  return inviteUrl.href;
 }
 
 // Verificar si el sorteo ya se hizo (para deshabilitar unirse)

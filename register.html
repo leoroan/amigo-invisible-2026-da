@@ -1,169 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f5ef">
-  <meta name="description" content="Creá tu cuenta para organizar o sumarte a un amigo invisible.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
-  <title>Registro - Amigo Invisible</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <link rel="manifest" href="site.webmanifest">
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redirigiendo…</title>
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-light">
-    <div class="container">
-      <a class="navbar-brand" href="index.html">
-        <i class="bi bi-gift-fill me-2"></i>Amigo Invisible
-      </a>
-      <a href="index.html" class="btn btn-outline-ai btn-sm">Volver</a>
-    </div>
-  </nav>
-
-  <main class="py-5">
-    <div class="container">
-      <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-          <div class="form-card">
-            <div class="text-center mb-4">
-              <h2><i class="bi bi-person-plus text-ai me-2"></i>Crear cuenta</h2>
-              <p class="text-muted">Completa tus datos para comenzar</p>
-            </div>
-
-            <div id="registerConfirmation" class="alert alert-success d-none" role="status" aria-live="polite">
-            <p id="registerConfirmationMessage" class="mb-2"></p>
-            <a href="index.html" class="alert-link">Volver para iniciar sesión</a>
-          </div>
-            <form id="registerForm" class="needs-validation" novalidate>
-              <div class="row">
-                <div class="col-md-6 mb-3">
-                  <label class="form-label" for="regFirstName">Nombre</label>
-                  <input type="text" class="form-control" id="regFirstName" name="firstName" autocomplete="given-name" maxlength="80" placeholder="Juan" required>
-                  <div class="invalid-feedback">El nombre es obligatorio</div>
-                </div>
-                <div class="col-md-6 mb-3">
-                  <label class="form-label" for="regLastName">Apellido</label>
-                  <input type="text" class="form-control" id="regLastName" name="lastName" autocomplete="family-name" maxlength="80" placeholder="Pérez" required>
-                  <div class="invalid-feedback">El apellido es obligatorio</div>
-                </div>
-              </div>
-              <div class="mb-3">
-                <label class="form-label" for="regEmail">Correo electrónico</label>
-                <input type="email" class="form-control" id="regEmail" name="email" autocomplete="email" autocapitalize="none" placeholder="tu@correo.com" required>
-                <div class="invalid-feedback">Ingresa un correo válido</div>
-              </div>
-              <div class="mb-3">
-                <label class="form-label" for="regPassword">Contraseña</label>
-                <input type="password" class="form-control" id="regPassword" name="password" autocomplete="new-password" placeholder="••••••••" required minlength="6">
-                <div class="invalid-feedback">Mínimo 6 caracteres</div>
-              </div>
-              <div class="mb-4">
-                <label class="form-label" for="regConfirmPassword">Confirmar contraseña</label>
-                <input type="password" class="form-control" id="regConfirmPassword" name="confirmPassword" autocomplete="new-password" placeholder="••••••••" required minlength="6">
-                <div class="invalid-feedback">Las contraseñas deben coincidir</div>
-              </div>
-              <button type="submit" class="btn btn-ai w-100 py-2">Crear cuenta</button>
-            </form>
-
-            <p class="mt-4 text-center small text-muted">
-              ¿Ya tienes cuenta? <a href="index.html" id="registerLinkFromLogin">Inicia sesión aquí</a>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="false"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script type="module" src="./js/config.js"></script>
-  <script type="module" src="./js/supabase-client.js"></script>
-  <script type="module" src="./js/ui.js"></script>
-  <script type="module" src="./js/auth.js"></script>
-  <script type="module">
-    import { register } from './js/auth.js';
-    import { initToasts, showError, showSuccess } from './js/ui.js';
-
-    initToasts();
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const inviteCode = (urlParams.get('code') || '').trim().toUpperCase();
-    const invitePattern = /^(?:[A-F0-9]{8}|[A-F0-9]{12})$/;
-    if (invitePattern.test(inviteCode)) {
-      sessionStorage.setItem('inviteCode', inviteCode);
-    } else if (urlParams.has('code')) {
-      sessionStorage.removeItem('inviteCode');
-      showError('El código de invitación no tiene un formato válido.');
-    }
-
-    const form = document.getElementById('registerForm');
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!form.checkValidity()) {
-        e.stopPropagation();
-        form.classList.add('was-validated');
-        return;
-      }
-
-      const password = document.getElementById('regPassword').value;
-      const confirmInput = document.getElementById('regConfirmPassword');
-      if (password !== confirmInput.value) {
-        confirmInput.classList.add('is-invalid');
-        return;
-      }
-      confirmInput.classList.remove('is-invalid');
-
-      const button = form.querySelector('button[type="submit"]');
-      button.disabled = true;
-      button.textContent = 'Creando cuenta…';
-
-      try {
-        const result = await register(
-          document.getElementById('regEmail').value.trim(),
-          password,
-          document.getElementById('regFirstName').value.trim(),
-          document.getElementById('regLastName').value.trim()
-        );
-
-        if (!result.session) {
-          form.classList.add('d-none');
-          const confirmation = document.getElementById('registerConfirmation');
-          confirmation.querySelector('#registerConfirmationMessage').textContent = 'Te enviamos un correo para confirmar tu cuenta. Después de confirmarlo, volvé e iniciá sesión para aceptar la invitación.';
-          confirmation.classList.remove('d-none');
-          return;
-        }
-
-        const pendingCode = sessionStorage.getItem('inviteCode');
-        if (pendingCode) {
-          try {
-            const { joinEvent } = await import('./js/events.js');
-            await joinEvent(pendingCode);
-            showSuccess('Cuenta creada y ya estás dentro del evento.');
-          } catch (error) {
-            showError(error.message || 'La cuenta quedó creada, pero no pudimos aceptar la invitación.');
-          } finally {
-            sessionStorage.removeItem('inviteCode');
-          }
-        } else {
-          showSuccess('¡Cuenta creada!');
-        }
-        setTimeout(() => { window.location.replace('join.html'); }, 1000);
-      } catch (error) {
-        showError(error.message || 'No pudimos crear la cuenta. Intentá de nuevo.');
-      } finally {
-        button.textContent = 'Crear cuenta';
-        button.disabled = false;
-      }
-    });
+  <p><a href="./register/">Continuar</a></p>
+  <script>
+    const destination = new URL('./register/', window.location.href);
+    destination.search = window.location.search;
+    destination.hash = window.location.hash;
+    window.location.replace(destination.href);
   </script>
+  <noscript><p>Este sitio necesita JavaScript para continuar.</p></noscript>
 </body>
 </html>

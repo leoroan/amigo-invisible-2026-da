@@ -1,5 +1,7 @@
 import { supabase } from './supabase-client.js';
 
+const indexPageUrl = new URL('../index/', import.meta.url);
+
 // ============================================================================
 // Auth: login, registro, logout, sesión
 // ============================================================================
@@ -75,7 +77,7 @@ export async function register(email, password, firstName, lastName) {
 
 export async function logout() {
   await supabase.auth.signOut();
-  window.location.replace('index.html');
+  window.location.replace(indexPageUrl.href);
 }
 
 export async function updateProfile(updates) {
@@ -137,10 +139,9 @@ export async function uploadAvatar(file) {
 // Inicializar listener de cambios de auth
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') {
-    // Solo redirigir si no estamos ya en index.html
-    if (!window.location.pathname.endsWith('index.html') && 
-        !window.location.pathname.endsWith('/')) {
-      window.location.href = 'index.html';
+    const currentPath = window.location.pathname.replace(/\/?$/, '/');
+    if (currentPath !== indexPageUrl.pathname) {
+      window.location.replace(indexPageUrl.href);
     }
   }
 });

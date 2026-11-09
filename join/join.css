@@ -1,0 +1,296 @@
+@import url("../css/styles.css");
+.join-hero {
+      padding: clamp(1.75rem, 4vw, 3rem);
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+
+    .join-hero .greeting {
+      margin-bottom: .65rem;
+      line-height: 1.1;
+    }
+
+    .join-hero .hero-sub {
+      max-width: 42rem;
+      color: rgba(255,255,255,.82);
+      font-size: 1.05rem;
+    }
+
+    .event-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid rgba(30, 41, 59, .09);
+      border-radius: 1.1rem;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(30, 41, 59, .055);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+
+    .event-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(30, 41, 59, .16);
+      box-shadow: 0 14px 32px rgba(30, 41, 59, .10);
+    }
+
+    .event-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .75rem;
+      padding: 1.1rem 1.25rem .85rem;
+      border-bottom: 1px solid #f0f1f3;
+    }
+
+    .event-status, .event-role {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .025em;
+    }
+
+    .event-status {
+      color: #176b45;
+    }
+
+    .event-status.is-completed {
+      color: #667085;
+    }
+
+    .event-status-dot {
+      width: .48rem;
+      height: .48rem;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .event-role {
+      color: #8a6417;
+      white-space: nowrap;
+    }
+
+    .event-card-main {
+      padding: 1.15rem 1.25rem 1rem;
+    }
+
+    .event-card-title {
+      margin: 0 0 1rem;
+      color: #202938;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .event-card-details {
+      display: grid;
+      gap: .75rem;
+    }
+
+    .event-detail {
+      display: flex;
+      align-items: flex-start;
+      gap: .7rem;
+      color: #596273;
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    .event-detail-icon {
+      display: inline-flex;
+      flex: 0 0 1.8rem;
+      width: 1.8rem;
+      height: 1.8rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: .55rem;
+      background: #f5f3ee;
+      color: var(--ai-primary, #78654a);
+    }
+
+    .event-card-members {
+      margin: 0 1.25rem;
+      padding: .9rem 0;
+      border-top: 1px solid #f0f1f3;
+      border-bottom: 1px solid #f0f1f3;
+    }
+
+    .event-card-members-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: .65rem;
+      color: #596273;
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .045em;
+    }
+
+    .event-member-total {
+      display: inline-grid;
+      min-width: 1.55rem;
+      height: 1.55rem;
+      place-items: center;
+      padding: 0 .35rem;
+      border-radius: 99px;
+      background: #f2f0eb;
+      color: #45413a;
+      font-size: .75rem;
+    }
+
+    .event-card .join-event-members {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .5rem;
+      padding: 0;
+      border: 0;
+    }
+
+    .event-card .join-event-members .members-title {
+      display: none;
+    }
+
+    .event-card .join-member-group {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      max-width: 100%;
+    }
+
+    .event-card .join-member-name {
+      max-width: 6.5rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #596273;
+      font-size: .78rem;
+    }
+
+    .event-card .member-avatar,
+    .event-card .join-member-avatar-placeholder {
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .event-card .join-member-avatar-placeholder {
+      display: grid;
+      place-items: center;
+      background: #f1f2f4;
+      color: #7b8492;
+      font-size: 1.2rem;
+    }
+
+    .event-card .join-member-count {
+      color: #687386;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+
+    .event-no-members {
+      color: #8992a0;
+      font-size: .85rem;
+    }
+
+    .event-card-footer {
+      margin-top: auto;
+      padding: 1rem 1.25rem 1.2rem;
+    }
+
+    .event-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-bottom: .9rem;
+      padding: .7rem .8rem;
+      border: 1px dashed #d9d5cc;
+      border-radius: .7rem;
+      background: #faf9f6;
+    }
+
+    .event-code-row > div {
+      display: grid;
+      gap: .15rem;
+      min-width: 0;
+    }
+
+    .event-code-label {
+      color: #858b96;
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .event-code-value {
+      color: #333b49;
+      font-size: .95rem;
+      letter-spacing: .09em;
+      overflow-wrap: anywhere;
+    }
+
+    .event-copy-btn {
+      display: grid;
+      flex: 0 0 2.25rem;
+      width: 2.25rem;
+      height: 2.25rem;
+      place-items: center;
+      border: 1px solid #e3e0d9;
+      border-radius: .6rem;
+      background: #fff;
+      color: #555f6e;
+    }
+
+    .event-copy-btn:hover {
+      border-color: #bdb5a7;
+      background: #f5f3ee;
+    }
+
+    .event-card-actions {
+      display: flex;
+      gap: .6rem;
+    }
+
+    .event-card-actions > * {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 575.98px) {
+      .event-card-actions {
+        flex-direction: column;
+      }
+
+      .event-card-top {
+        padding-inline: 1rem;
+      }
+
+      .event-card-main,
+      .event-card-footer {
+        padding-inline: 1rem;
+      }
+
+      .event-card-members {
+        margin-inline: 1rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .event-card {
+        transition: none;
+      }
+      .event-card:hover {
+        transform: none;
+      }
+    }
+
+#navAvatar { display: none; object-fit: cover; }

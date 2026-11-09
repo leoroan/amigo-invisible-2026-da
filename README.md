@@ -13,15 +13,43 @@ Aplicación web estática para organizar intercambios de regalos tipo "amigo inv
 ## Estructura de archivos
 
 ```
-/├── index.html              # Landing + Login
-├── register.html           # Registro
-├── join.html               # Dashboard (Mis eventos)
-├── profile.html            # Perfil + Wishlist
-├── create-event.html       # Crear evento
-├── event.html?id=<uuid>    # Detalle del evento
-├── wishlist.html?user=<uuid># Ver wishlist de otro usuario
+/├── index.html              # Redirección compatible al inicio
+├── register.html           # Redirección compatible al registro
+├── join.html               # Redirección compatible a Mis eventos
+├── profile.html            # Redirección compatible al perfil
+├── create-event.html       # Redirección compatible a Crear evento
+├── event.html              # Redirección compatible al detalle
+├── wishlist.html           # Redirección compatible a la wishlist
+├── index/
+│   ├── index.html
+│   ├── index.js
+│   └── index.css
+├── register/
+│   ├── index.html
+│   ├── register.js
+│   └── register.css
+├── join/
+│   ├── index.html
+│   ├── join.js
+│   └── join.css
+├── profile/
+│   ├── index.html
+│   ├── profile.js
+│   └── profile.css
+├── create-event/
+│   ├── index.html
+│   ├── create-event.js
+│   └── create-event.css
+├── event/
+│   ├── index.html
+│   ├── event.js
+│   └── event.css
+├── wishlist/
+│   ├── index.html
+│   ├── wishlist.js
+│   └── wishlist.css
 ├── css/
-│   └── styles.css          # Estilos personalizados
+│   └── styles.css          # Estilos compartidos importados por cada página
 ├── js/
 │   ├── config.js           # Config Supabase (URL + ANON_KEY)
 │   ├── supabase-client.js  # Cliente Supabase
@@ -78,22 +106,22 @@ Opcional: Agrega `config.js` a `.gitignore` si no quieres subir credenciales al 
 ## 5. Flujo de prueba (3 usuarios)
 
 ### Usuario A (creador)
-1. Regístrate en `/register.html` (email, password, nombre, apellido).
+1. Regístrate en `/register/` (email, password, nombre, apellido).
 2. Inicia sesión.
-3. Crea un evento en `/create-event.html`.
+3. Crea un evento en `/create-event/`.
 4. Copia el código del evento generado.
 
 ### Usuario B
 1. Regístrate con otro email.
 2. Inicia sesión.
-3. En `/join.html`, usa "Unirme con código" e ingresa el código de A.
-4. Carga 2-3 items en su wishlist en `/profile.html`.
+3. En `/join/`, usa "Unirme con código" e ingresa el código de A.
+4. Carga 2-3 items en su wishlist en `/profile/`.
 
 ### Usuario C (opcional)
 1. Repite los pasos de Usuario B.
 
 ### Sorteo
-1. Usuario A vuelve al detalle del evento en `/event.html?id=<uuid>`.
+1. Usuario A vuelve al detalle del evento en `/event/?id=<uuid>`.
 2. Hace clic en "Ejecutar sorteo".
 3. Todos los participantes ven "Le regalás a X" con enlace a la wishlist del receiver.
 4. Nadie ve quién le regala a sí mismo.
@@ -142,11 +170,11 @@ Opcional: Agrega `config.js` a `.gitignore` si no quieres subir credenciales al 
 
 ### Páginas para diseñar
 
-1. **Landing (`index.html`):** Hero con gradiente rojo, formulario de login, enlace a registro.
+1. **Inicio (`/index/`):** Hero con gradiente rojo, formulario de login, enlace a registro.
 2. **Login:** Formulario con email y contraseña, validación HTML5.
 3. **Recuperar contraseña / Magic Link:** Usar el flujo nativo de Supabase Auth (`resetPasswordForEmail`).
-4. **Dashboard (`join.html`):** Lista de eventos, botón unirse con código, botón crear evento.
-5. **Perfil (`profile.html`):** Editar nombre, apellido, alias, avatar, gestionar wishlist.
+4. **Dashboard (`/join/`):** Lista de eventos, botón unirse con código, botón crear evento.
+5. **Perfil (`/profile/`):** Editar nombre, apellido, alias, avatar, gestionar wishlist.
 
 ### Cómo editar estilos
 
@@ -164,7 +192,7 @@ Se usan Bootstrap Icons (`bi-*`). Ejemplos: `bi-gift`, `bi-person`, `bi-calendar
 |---|---|---|
 | 🔴 Crítica | `public.reveal_event()` devuelve **todas** las asignaciones a cualquier usuario autenticado (rompe el secreto del sorteo). | Pendiente |
 | 🔴 Crítica | `js/config.js` via la clave de API de Supabase **commiteada** en el historial. | Pendiente (rotar clave + limpiar historial git) |
-| 🟠 Alta | `event.html` muestra el **revelado completo** a todos los miembros, no solo al creador. | Pendiente |
+| 🟠 Alta | `/event/` muestra el **revelado completo** a todos los miembros, no solo al creador. | Pendiente |
 | 🟠 Alta | Bucket `wishlist-images`: lectura pública y escritura sin restricción de carpeta. | Pendiente |
 | 🟡 Media | `escapeHtml` no escapa comillas (`"`/`'`). | Pendiente |
 | 🟡 Media | `schema.sql` repite definiciones de funciones RPC por revisiones anteriores. | Mantenimiento |
@@ -175,7 +203,7 @@ Se usan Bootstrap Icons (`bi-*`). Ejemplos: `bi-gift`, `bi-person`, `bi-calendar
 1. Corregir `public.reveal_event()` (membresía + rol + ventana de tiempo).
 2. Rotar la clave de Supabase y retirar `js/config.js` del control de versiones.
 3. Revisar políticas de Storage (`wishlist-images`).
-4. Alinear `event.html` con el rol del creador vs. miembro.
+4. Alinear `/event/` con el rol del creador vs. miembro.
 
 > El `.gitignore` ya incluye `js/config.js`, pero el archivo **está versionado** (aparece en `git ls-files`); por eso el paso 2 es obligatorio.
 

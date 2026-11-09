@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f5ef">
+  <meta name="description" content="Consultá los detalles del evento, tus participantes y la asignación del sorteo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <title>Evento - Amigo Invisible</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="./event.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light">
+    <div class="container">
+      <a class="navbar-brand" href="../join/">
+        <i class="bi bi-gift-fill me-2"></i>Amigo Invisible
+      </a>
+      <div class="d-flex align-items-center">
+        <span class="text-muted me-3 d-none d-md-inline" id="navUserName"></span>
+        <img id="navAvatar" src="" class="rounded-circle me-2" width="32" height="32" >
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary dropdown-toggle" id="navUserDropdown" data-bs-toggle="dropdown">
+            <i class="bi bi-person-circle"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="../profile/"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" id="navLogout" href="#"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-4">
+    <div class="container">
+      <div id="eventLoading" class="text-center py-5">
+        <div class="spinner-border-ai text-ai" role="status"></div>
+        <p class="mt-3 text-muted">Cargando evento...</p>
+      </div>
+
+      <div id="eventContent" class="d-none">
+        <!-- Event Info Header -->
+        <div class="event-detail-header">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <h1 id="eventTitle" class="event-detail-title">Nombre del evento</h1>
+              <div class="event-code-badge mb-2" id="eventCodeDisplay"></div>
+              <div class="invitation-link mt-2">
+                <input type="text" class="form-control form-control-sm" id="inviteLinkInput" readonly>
+                <button class="btn btn-outline-ai btn-sm" id="copyInviteLinkBtn">
+                  <i class="bi bi-copy me-1"></i>Copiar link
+                </button>
+              </div>
+            </div>
+            <a href="../join/" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+          </div>
+          <div class="event-detail-meta mb-1"><i class="bi bi-calendar"></i> <span id="eventDate"></span></div>
+          <div class="event-detail-meta mb-1"><i class="bi bi-geo-alt"></i> <span id="eventLocation"></span></div>
+          <div class="event-detail-meta mb-3"><i class="bi bi-tag"></i> Presupuesto: $<span id="eventMin"></span> - $<span id="eventMax"></span></div>
+        </div>
+
+        <!-- Countdown -->
+        <div class="countdown" id="countdownContainer">
+          <h4 id="countdownTitle">Faltan para el encuentro</h4>
+          <div class="countdown-timer" id="countdownTimer">
+            <div class="countdown-unit"><span id="countdownDays">00</span><span class="countdown-label">Días</span></div>
+            <div class="countdown-unit"><span id="countdownHours">00</span><span class="countdown-label">Horas</span></div>
+            <div class="countdown-unit"><span id="countdownMinutes">00</span><span class="countdown-label">Min</span></div>
+            <div class="countdown-unit"><span id="countdownSeconds">00</span><span class="countdown-label">Seg</span></div>
+          </div>
+        </div>
+
+        <!-- Members -->
+        <div class="row mb-4">
+          <div class="col-12">
+            <h3><i class="bi bi-people me-2"></i>Miembros</h3>
+            <div class="member-grid" id="membersGrid"></div>
+          </div>
+        </div>
+
+        <!-- Draw Status / Assignment -->
+        <div id="drawSection" class="mb-4"></div>
+
+        <!-- Organizer Actions -->
+        <div id="organizerActions" class="mb-4 d-none"></div>
+
+        <!-- Reveal Section -->
+        <div id="revealSection" class="d-none mb-4">
+          <div class="reveal-panel">
+            <h3><i class="bi bi-lock-unlock me-2"></i>Reveal: Quién le regaló a quién</h3>
+            <table class="reveal-table" id="revealTable">
+              <thead>
+                <tr><th>Quién regala</th><th>Le regala a</th></tr>
+              </thead>
+              <tbody id="revealTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer py-4 mt-5">
+    <div class="container text-center">
+      <p class="text-muted mb-0">&copy; 2026 Amigo Invisible</p>
+    </div>
+  </footer>
+
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Modal: Confirmar sorteo -->
+  <div class="modal fade" id="confirmDrawModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Ejecutar sorteo</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Esto asignará a cada miembro un destinatario de forma aleatoria. No se podrá deshacer.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-ai" id="confirmDrawBtn">Ejecutar sorteo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+
+
+
+
+
+  <script type="module" src="./event.js"></script>
+</body>
+</html>
