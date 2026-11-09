@@ -96,8 +96,9 @@ export function formatCurrency(value) {
 
 export function getDisplayName(profile) {
   if (!profile) return 'Usuario';
-  if (profile.alias) return profile.alias;
-  return `${profile.first_name} ${profile.last_name}`;
+  const alias = String(profile.alias || '').trim();
+  if (alias) return alias;
+  return [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim() || 'Usuario';
 }
 
 export function getSafeHttpUrl(value) {

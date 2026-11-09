@@ -67,9 +67,29 @@ export async function getMyEvents(userId = null) {
 
   if (error) throw error;
 
-  return data
+  const events = data
     .map(({ events }) => (Array.isArray(events) ? events[0] : events))
-    .filter(Boolean)
+    .filter(Boolean);
+  if (!events.length) return [];
+
+  const { data: memberRows, error: memberError } = await supabase
+    .from('event_members')
+    .select('event_id, user_id, joined_at, profiles(id, first_name, last_name, alias, avatar_url)')
+    .in('event_id', events.map((event) => event.id))
+    .order('joined_at', { ascending: true });
+
+  if (memberError) throw memberError;
+
+  const membersByEvent = new Map();
+  for (const row of memberRows || []) {
+    const members = membersByEvent.get(row.event_id) || [];
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    if (profile) members.push(profile);
+    membersByEvent.set(row.event_id, members);
+  }
+
+  return events
+    .map((event) => ({ ...event, event_members: membersByEvent.get(event.id) || [] }))
     .sort((first, second) => new Date(second.created_at) - new Date(first.created_at));
 }
 
@@ -98,6 +118,29 @@ export async function getEventMembers(eventId) {
 
   if (error) throw error;
   return data;
+}
+
+export async function removeEventMember(eventId, memberUserId) {
+  const user = await getCurrentUser();
+  if (!user?.id) throw new Error('Iniciá sesión para administrar los participantes.');
+  if (!eventId || !memberUserId) throw new Error('No se pudo identificar al participante.');
+
+  const event = await getEventById(eventId);
+  if (event.created_by !== user.id) throw new Error('Solo quien organizó el evento puede quitar participantes.');
+  if (memberUserId === user.id) throw new Error('No podés quitarte del evento como organizador.');
+  if (getEventStatus(event) !== 'active') throw new Error('El encuentro ya comenzó y la lista está cerrada.');
+  if (await hasAssignments(eventId)) throw new Error('Primero habría que cancelar el sorteo para modificar la lista.');
+
+  const { data, error } = await supabase
+    .from('event_members')
+    .delete()
+    .eq('event_id', eventId)
+    .eq('user_id', memberUserId)
+    .select('user_id');
+
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo quitar a ese participante. Actualizá la página e intentá de nuevo.');
+  return true;
 }
 
 export async function getEventAssignments(eventId) {

@@ -1,6 +1,6 @@
 import { supabase } from '../js/supabase-client.js';
     import { getCurrentUser, getCurrentProfile, logout } from '../js/auth.js';
-    import { getMyEvents, getEventStatus, formatDateTime, joinEvent, runDraw } from '../js/events.js';
+    import { getMyEvents, getEventStatus, formatDateTime, joinEvent } from '../js/events.js';
     import {
       showError, showSuccess, initToasts, getDisplayName, getAvatarUrl, formatCurrency
     } from '../js/ui.js';
@@ -59,13 +59,7 @@ import { supabase } from '../js/supabase-client.js';
         ? `<span class="join-member-count">+${members.length - 4} más</span>`
         : '';
 
-      return `
-        <div class="join-event-members">
-          <span class="members-title">Participantes</span>
-          ${visibleMembers}
-          # ${remaining}
-        <!-- join-event-members desactivado - usa .event-card-members en su lugar -->
-        `;
+      return `<div class="join-event-members">${visibleMembers}${remaining}</div>`;
     }
 
     async function loadUserProfile() {
@@ -74,23 +68,23 @@ import { supabase } from '../js/supabase-client.js';
       if (profile) {
         const displayName = getDisplayName(profile);
         elements.navUserName.textContent = displayName;
-        elements.welcomeName.textContent = `¡Hola, ${displayName}! 👋`;
+        elements.welcomeName.textContent = `¡Hola, ${displayName}!`;
 
         const avatarUrl = getAvatarUrl(profile);
         if (avatarUrl) {
           elements.navAvatar.src = avatarUrl;
-          elements.navAvatar.style.display = 'inline-block';
+          elements.navAvatar.classList.remove('d-none');
         } else {
-          elements.navAvatar.style.display = 'none';
+          elements.navAvatar.classList.add('d-none');
         }
         return;
       }
 
       const user = await getCurrentUser();
-      const fallbackName = user?.email || '¡Hola!';
-      elements.navUserName.textContent = fallbackName;
-      elements.welcomeName.textContent = `¡Hola, ${fallbackName}! 👋`;
-      elements.navAvatar.style.display = 'none';
+      const fallbackName = user?.email?.split('@')[0] || 'ahí';
+      elements.navUserName.textContent = user?.email || '';
+      elements.welcomeName.textContent = `¡Hola, ${fallbackName}!`;
+      elements.navAvatar.classList.add('d-none');
     }
 
     function renderEvent(event, currentUserId) {
@@ -106,7 +100,7 @@ import { supabase } from '../js/supabase-client.js';
             <div class="event-card-top">
               <span class="event-status ${isCompleted ? 'is-completed' : 'is-active'}">
                 <span class="event-status-dot"></span>
-                ${isCompleted ? 'Finalizado' : 'En preparación'}
+                ${isCompleted ? 'Encuentro iniciado' : 'Próximo'}
               </span>
               ${isCreator ? '<span class="event-role"><i class="bi bi-star-fill me-1"></i>Organizador</span>' : ''}
             </div>
@@ -141,27 +135,24 @@ import { supabase } from '../js/supabase-client.js';
             </div>
 
             <div class="event-card-footer">
-              <div class="event-code-row">
-                <div>
-                  <span class="event-code-label">Código de invitación</span>
-                  <strong class="event-code-value">${escapeHtml(eventCode || '—')}</strong>
+              ${!isCompleted ? `
+                <div class="event-code-row">
+                  <div>
+                    <span class="event-code-label">Código de invitación</span>
+                    <strong class="event-code-value">${escapeHtml(eventCode || '—')}</strong>
+                  </div>
+                  <button class="event-copy-btn copy-code-btn" type="button"
+                          data-code="${escapeHtml(event.event_code || '')}"
+                          aria-label="Copiar código de invitación" title="Copiar código">
+                    <i class="bi bi-copy" aria-hidden="true"></i>
+                  </button>
                 </div>
-                <button class="event-copy-btn copy-code-btn" type="button"
-                        data-code="${escapeHtml(event.event_code || '')}"
-                        aria-label="Copiar código de invitación" title="Copiar código">
-                  <i class="bi bi-copy"></i>
-                </button>
-              </div>
+              ` : ''}
 
               <div class="event-card-actions">
                 <a href="../event/?id=${encodeURIComponent(event.id)}" class="btn btn-outline-ai">
-                  Ver evento <i class="bi bi-arrow-up-right ms-1"></i>
+                  Ver detalles <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>
                 </a>
-                ${isCreator && !isCompleted ? `
-                  <button class="btn btn-ai run-draw-btn" type="button" data-id="${escapeHtml(event.id)}">
-                    <i class="bi bi-shuffle me-1"></i>Sortear
-                  </button>
-                ` : ''}
               </div>
             </div>
           </article>
@@ -220,41 +211,22 @@ import { supabase } from '../js/supabase-client.js';
 
     elements.eventsContainer.addEventListener('click', async event => {
       const copyButton = event.target.closest('.copy-code-btn');
-      if (copyButton) {
-        try {
-          await navigator.clipboard.writeText(copyButton.dataset.code || '');
-          const previousHtml = copyButton.innerHTML;
-          copyButton.innerHTML = '<i class="bi bi-check me-1"></i>¡Copiado!';
-          copyButton.classList.add('btn-success');
-          setTimeout(() => {
-            copyButton.innerHTML = previousHtml;
-            copyButton.classList.remove('btn-success');
-          }, 1800);
-        } catch (error) {
-          console.error('[Amigo Invisible] No se pudo copiar el código:', error);
-          showError('No se pudo copiar el código. Seleccionalo y copialo manualmente.');
-        }
-        return;
-      }
-
-      const drawButton = event.target.closest('.run-draw-btn');
-      if (!drawButton) return;
-
-      if (!confirm('¿Estás seguro de ejecutar el sorteo? Esta acción no se podrá deshacer.')) return;
-
-      const originalHtml = drawButton.innerHTML;
-      drawButton.disabled = true;
-      drawButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Procesando...';
+      if (!copyButton) return;
 
       try {
-        await runDraw(drawButton.dataset.id);
-        showSuccess('¡Sorteo ejecutado!');
-        await loadEvents();
+        await navigator.clipboard.writeText(copyButton.dataset.code || '');
+        const previousHtml = copyButton.innerHTML;
+        copyButton.innerHTML = '<i class="bi bi-check me-1" aria-hidden="true"></i>Copiado';
+        copyButton.classList.add('btn-success');
+        copyButton.setAttribute('aria-label', 'Código copiado');
+        setTimeout(() => {
+          copyButton.innerHTML = previousHtml;
+          copyButton.classList.remove('btn-success');
+          copyButton.setAttribute('aria-label', 'Copiar código de invitación');
+        }, 1800);
       } catch (error) {
-        showError(error.message || 'Error al ejecutar el sorteo.');
-      } finally {
-        drawButton.disabled = false;
-        drawButton.innerHTML = originalHtml;
+        console.error('[Amigo Invisible] No se pudo copiar el código:', error);
+        showError('No se pudo copiar el código. Seleccionalo y copialo manualmente.');
       }
     });
 

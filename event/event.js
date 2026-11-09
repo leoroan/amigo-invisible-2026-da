@@ -1,327 +1,456 @@
 import { getCurrentUser, getCurrentProfile, logout } from '../js/auth.js';
-    import { getEventById, getEventMembers, hasAssignments, runDraw, getMyAssignment, revealEvent, formatDateTime, getEventStatus } from '../js/events.js';
-    import { executeDraw, cancelDrawEvent, fetchMyAssignment, fetchReveal, isEventRevealed, setupAssignmentReveal } from '../js/draw.js';
-    import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl, getSafeHttpUrl } from '../js/ui.js';
+import {
+  getEventById,
+  getEventMembers,
+  getEventStatus,
+  hasAssignments,
+  removeEventMember,
+} from '../js/events.js';
+import {
+  executeDraw,
+  cancelDrawEvent,
+  fetchMyAssignment,
+  fetchReveal,
+  isEventRevealed,
+  setupAssignmentReveal,
+} from '../js/draw.js';
+import {
+  getAvatarUrl,
+  getDisplayName,
+  getSafeHttpUrl,
+  initToasts,
+  showError,
+  showSuccess,
+} from '../js/ui.js';
 
-    initToasts();
+initToasts();
 
-    const params = new URLSearchParams(window.location.search);
-    const eventId = params.get('id');
-    if (!eventId) { window.location.href = '../join/'; }
+const params = new URLSearchParams(window.location.search);
+const eventId = params.get('id');
 
-    const navUserName = document.getElementById('navUserName');
-    const navAvatar = document.getElementById('navAvatar');
-    const navLogout = document.getElementById('navLogout');
-    const eventLoading = document.getElementById('eventLoading');
-    const eventContent = document.getElementById('eventContent');
-    const drawSection = document.getElementById('drawSection');
-    const revealSection = document.getElementById('revealSection');
+const elements = {
+  navUserName: document.getElementById('navUserName'),
+  navAvatar: document.getElementById('navAvatar'),
+  navLogout: document.getElementById('navLogout'),
+  eventLoading: document.getElementById('eventLoading'),
+  eventContent: document.getElementById('eventContent'),
+  eventTitle: document.getElementById('eventTitle'),
+  eventStatus: document.getElementById('eventStatus'),
+  inviteLinkInput: document.getElementById('inviteLinkInput'),
+  inviteLinkContainer: document.getElementById('inviteLinkContainer'),
+  membersGrid: document.getElementById('membersGrid'),
+  membersCount: document.getElementById('membersCount'),
+  drawSection: document.getElementById('drawSection'),
+  organizerActions: document.getElementById('organizerActions'),
+  revealSection: document.getElementById('revealSection'),
+  revealTableBody: document.getElementById('revealTableBody'),
+  countdownTitle: document.getElementById('countdownTitle'),
+  countdownDays: document.getElementById('countdownDays'),
+  countdownHours: document.getElementById('countdownHours'),
+  countdownMinutes: document.getElementById('countdownMinutes'),
+  countdownSeconds: document.getElementById('countdownSeconds'),
+  actionModal: document.getElementById('eventActionModal'),
+  actionTitle: document.getElementById('eventActionTitle'),
+  actionMessage: document.getElementById('eventActionMessage'),
+  actionWarning: document.querySelector('#eventActionWarning span'),
+  actionConfirm: document.getElementById('eventActionConfirmBtn'),
+};
 
-    let currentEvent = null;
-    let isCreator = false;
-    let userProfile = null;
+let currentEvent = null;
+let currentUserId = null;
+let isCreator = false;
+let countdownInterval = null;
+let pendingEventAction = null;
+let eventActionInProgress = false;
+const actionModal = new bootstrap.Modal(elements.actionModal);
 
-    async function loadUserNav() {
-      const profile = await getCurrentProfile();
-      if (profile) {
-        if (navUserName) navUserName.textContent = getDisplayName(profile);
-        const avatar = getAvatarUrl(profile);
-        if (avatar) navAvatar.src = avatar;
-        userProfile = profile;
-      }
-    }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
 
-    async function loadEventMembers(membersGrid) {
-      try {
-        const members = await getEventMembers(eventId);
-        membersGrid.innerHTML = members.map((member) => {
-          const profile = member.profiles || {};
-          const avatar = getSafeHttpUrl(profile.avatar_url);
-          const name = profile.alias?.trim()
-            || [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim()
-            || 'Participante';
-          return `
-            <div class="member-card">
-              ${avatar ? `<img src="${escapeHtml(avatar)}" class="member-avatar" alt="" loading="lazy">` : `<div class="member-avatar-placeholder" aria-hidden="true"><i class="bi bi-person"></i></div>`}
+function showActionConfirmation({ title, message, warning, confirmLabel, confirmClass = 'btn-ai', onConfirm }) {
+  pendingEventAction = onConfirm;
+  elements.actionTitle.textContent = title;
+  elements.actionMessage.textContent = message;
+  elements.actionWarning.textContent = warning;
+  elements.actionConfirm.textContent = confirmLabel;
+  elements.actionConfirm.className = `btn ${confirmClass}`;
+  actionModal.show();
+}
+
+async function loadUserNav() {
+  const profile = await getCurrentProfile();
+  if (!profile) return;
+
+  elements.navUserName.textContent = getDisplayName(profile);
+  const avatar = getAvatarUrl(profile);
+  if (avatar) {
+    elements.navAvatar.src = avatar;
+    elements.navAvatar.classList.remove('d-none');
+  } else {
+    elements.navAvatar.classList.add('d-none');
+  }
+}
+
+async function loadEventMembers({ canManageMembers }) {
+  try {
+    const members = await getEventMembers(eventId);
+    elements.membersCount.textContent = String(members.length);
+    elements.membersGrid.innerHTML = members.map((member) => {
+      const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles || {};
+      const avatar = getSafeHttpUrl(profile.avatar_url);
+      const name = getDisplayName(profile);
+      const isOrganizer = member.user_id === currentEvent.created_by;
+      const canRemove = canManageMembers && member.user_id !== currentUserId;
+      const avatarMarkup = avatar
+        ? `<img src="${escapeHtml(avatar)}" class="member-avatar" alt="" loading="lazy">`
+        : '<div class="member-avatar-placeholder" aria-hidden="true"><i class="bi bi-person"></i></div>';
+      const removeButton = canRemove
+        ? `<button class="member-remove-btn remove-member-btn" type="button" data-member-id="${escapeHtml(member.user_id)}" data-member-name="${escapeHtml(name)}" aria-label="Quitar a ${escapeHtml(name)} del evento" title="Quitar participante"><i class="bi bi-person-dash" aria-hidden="true"></i></button>`
+        : '';
+
+      return `
+        <article class="member-card">
+          <div class="member-card-info">
+            ${avatarMarkup}
+            <div class="min-w-0">
               <div class="member-name">${escapeHtml(name)}</div>
-            </div>
-          `;
-        }).join('');
-      } catch (error) {
-        console.error('No se pudo cargar la lista de participantes:', error);
-        membersGrid.innerHTML = '<p class="text-muted" role="status">No se pudo cargar la lista de participantes.</p>';
-      }
-    }
-
-    async function loadEvent() {
-      try {
-        currentEvent = await getEventById(eventId);
-        const user = await getCurrentUser();
-        isCreator = Boolean(user && currentEvent.created_by === user.id);
-
-        document.getElementById('eventTitle').textContent = currentEvent.name;
-        document.getElementById('eventCodeDisplay').textContent = currentEvent.event_code.toUpperCase();
-        document.getElementById('eventDate').textContent = formatDateTime(currentEvent.event_datetime);
-        document.getElementById('eventLocation').textContent = currentEvent.location;
-        document.getElementById('eventMin').textContent = parseFloat(currentEvent.gift_min_value);
-        document.getElementById('eventMax').textContent = parseFloat(currentEvent.gift_max_value);
-
-
-        const inviteUrl = new URL('../join/', window.location.href);
-        inviteUrl.searchParams.set('code', currentEvent.event_code);
-        const inviteLink = inviteUrl.href;
-        document.getElementById('inviteLinkInput').value = inviteLink;
-        const inviteLinkContainer = document.querySelector('.invitation-link');
-        if (inviteLinkContainer) {
-          inviteLinkContainer.style.display = isCreator ? 'block' : 'none';
-        }
-
-        const copyInviteLinkBtn = document.getElementById('copyInviteLinkBtn');
-        if (copyInviteLinkBtn) {
-          copyInviteLinkBtn.addEventListener('click', async () => {
-            const link = document.getElementById('inviteLinkInput').value;
-            if (!link) return;
-            try {
-              await navigator.clipboard.writeText(link);
-              const btn = document.getElementById('copyInviteLinkBtn');
-              btn.innerHTML = '<i class="bi bi-check"></i> ¡Copiado!';
-              btn.classList.add('btn-success');
-              setTimeout(() => {
-                btn.innerHTML = '<i class="bi bi-copy me-1"></i>Copiar link';
-                btn.classList.remove('btn-success');
-              }, 2000);
-            } catch (err) {
-              console.error('Error copying invite link:', err);
-            }
-          });
-        }
-
-        setupCountdown(currentEvent.event_datetime);
-        eventLoading.classList.add('d-none');
-        eventContent.classList.remove('d-none');
-
-        void loadEventMembers(document.getElementById('membersGrid'));
-        void setupDrawUI().catch((error) => {
-          console.error('No se pudo cargar el estado del sorteo:', error);
-          drawSection.innerHTML = '<div class="alert alert-warning" role="status">El evento está disponible, pero no se pudo cargar el estado del sorteo. Recargá la página para reintentar.</div>';
-        });
-      } catch (error) {
-        console.error('No se pudo abrir el evento:', error);
-        eventLoading.innerHTML = '<div class="alert alert-danger" role="alert">No pudimos abrir este evento. Iniciá sesión con la cuenta invitada o volvé a tus eventos para entrar con el código.</div><a href="../join/" class="btn btn-ai mt-3">Volver a mis eventos</a>';
-      }
-    }
-
-    function setupCountdown(eventDateTime) {
-      const target = new Date(eventDateTime);
-      const daysEl = document.getElementById('countdownDays');
-      const hoursEl = document.getElementById('countdownHours');
-      const minsEl = document.getElementById('countdownMinutes');
-      const secsEl = document.getElementById('countdownSeconds');
-
-      function update() {
-        const now = new Date();
-        const diff = target - now;
-        if (diff <= 0) {
-          daysEl.textContent = '00';
-          hoursEl.textContent = '00';
-          minsEl.textContent = '00';
-          secsEl.textContent = '00';
-          return;
-        }
-        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const s = Math.floor((diff % (1000 * 60)) / 1000);
-        daysEl.textContent = String(d).padStart(2, '0');
-        hoursEl.textContent = String(h).padStart(2, '0');
-        minsEl.textContent = String(m).padStart(2, '0');
-        secsEl.textContent = String(s).padStart(2, '0');
-      }
-      update();
-      setInterval(update, 1000);
-    }
-
-    function escapeHtml(text) {
-      if (!text) return '';
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    async function setupDrawUI() {
-      const revealed = isEventRevealed(currentEvent);
-      const alreadyHasAssignments = await hasAssignments(eventId);
-
-      if (revealed && !alreadyHasAssignments) {
-        drawSection.innerHTML = `
-          <div class="empty-state compact-empty-state">
-            <span class="empty-state-icon"><i class="bi bi-calendar-x" aria-hidden="true"></i></span>
-            <h3>Este encuentro ya pasó</h3>
-            <p>No se realizó el sorteo antes de la fecha, así que no hay asignaciones para revelar.</p>
-          </div>
-        `;
-        return;
-      }
-
-      if (revealed) {
-        drawSection.innerHTML = `
-          <div class="alert alert-info">
-            <i class="bi bi-info-circle me-2" aria-hidden="true"></i>El encuentro ya ocurrió. Acá está el resultado del sorteo.
-          </div>
-        `;
-        revealSection.classList.remove('d-none');
-        const revealData = await fetchReveal(eventId);
-        const tbody = document.getElementById('revealTableBody');
-        tbody.innerHTML = revealData.map(r => `
-          <tr>
-            <td>${escapeHtml(r.giver_name)}</td>
-            <td><span class="reveal-arrow">→</span> ${escapeHtml(r.receiver_name)}</td>
-          </tr>
-        `).join('');
-        return;
-      }
-
-      if (isCreator && !alreadyHasAssignments) {
-        drawSection.innerHTML = `
-          <div class="card">
-            <div class="card-body text-center">
-              <h5>Aún no se ha realizado el sorteo</h5>
-              <p class="text-muted">Como organizador, podés ejecutar el sorteo y asignar a cada persona.</p>
-              <button class="btn btn-ai" data-bs-toggle="modal" data-bs-target="#confirmDrawModal">Ejecutar sorteo</button>
+              <span class="member-role-label">${isOrganizer ? 'Organizador' : 'Participante'}</span>
             </div>
           </div>
-        `;
-        document.getElementById('confirmDrawBtn').addEventListener('click', async () => {
-          const modalEl = document.getElementById('confirmDrawModal');
-          const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-          modal.hide();
-          const ok = await executeDraw(eventId);
-          if (ok) { loadEvent(); }
-        });
-      } else if (alreadyHasAssignments) {
-        const myAssignment = await fetchMyAssignment(eventId);
-        if (myAssignment && myAssignment.length > 0) {
-          const a = myAssignment[0];
-          const receiverName = a.receiver_alias || `${a.receiver_first_name} ${a.receiver_last_name}`;
-          drawSection.innerHTML = `
-            <div class="assignment-panel">
-              <span class="assignment-kicker">Tu momento secreto</span>
-              <h3>Ya tenés a quién sorprender</h3>
-              <div class="assignment-receiver-hidden" id="receiverName" hidden>${escapeHtml(receiverName)}</div>
-              <p class="assignments-hidden-note">Revelá tu asignación cuando estés a solas.</p>
-              <div class="assignment-actions">
-                <button class="assignment-reveal-btn" id="assignmentRevealBtn" type="button" aria-expanded="false" aria-controls="receiverName">Ver quién te tocó</button>
-                <a class="btn btn-light assignment-wishlist-link" href="../wishlist/?user=${encodeURIComponent(a.receiver_id)}" hidden>Ver su wishlist <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i></a>
-              </div>
-            </div>
-          `;
-          setupAssignmentReveal(drawSection);
-        } else {
-          drawSection.innerHTML = `
-            <div class="alert alert-warning">
-              <i class="bi bi-exclamation-triangle me-2"></i>No tienes una asignación en este evento.
-            </div>
-          `;
-        }
-      } else {
-        drawSection.innerHTML = `
-          <div class="alert alert-info">
-            <i class="bi bi-info-circle me-2"></i>El sorteo aún no se ha realizado.
-          </div>
-        `;
-      }
+          ${removeButton}
+        </article>
+      `;
+    }).join('');
+    return members;
+  } catch (error) {
+    console.error('No se pudo cargar la lista de participantes:', error);
+    elements.membersCount.textContent = '—';
+    elements.membersGrid.innerHTML = '<p class="text-muted" role="status">No se pudo cargar la lista de participantes.</p>';
+    return null;
+  }
+}
 
-      // Organizer actions
-      if (isCreator) {
-        const organizerSection = document.getElementById('organizerActions');
-        if (alreadyHasAssignments) {
-          organizerSection.classList.remove('d-none');
-          organizerSection.innerHTML = `
-            <div class="card">
-              <div class="card-body">
-                <h5><i class="bi bi-tools me-2"></i>Acciones del organizador</h5>
-                <div class="d-flex gap-2 flex-wrap">
-                  <button class="btn btn-outline-danger" id="cancelDrawBtn">
-                    <i class="bi bi-trash me-2"></i>Cancelar sorteo
-                  </button>
-                  <button class="btn btn-outline-ai" id="redrawBtn">
-                    <i class="bi bi-shuffle me-2"></i>Volver a sortear
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
-          document.getElementById('cancelDrawBtn').addEventListener('click', async () => {
-            if (!confirm('¿Cancelar sorteo? Se perderán todas las asignaciones actuales.')) return;
-            try {
-              await cancelDrawEvent(eventId);
-              showSuccess('Sorteo cancelado');
-              loadEvent();
-            } catch (err) {
-              showError(err.message || 'Error al cancelar sorteo');
-            }
-          });
-          document.getElementById('redrawBtn').addEventListener('click', async () => {
-            if (!confirm('¿Volver a sortear? Se repartirán nuevamente los amigos invisibles.')) return;
-            try {
-              await cancelDrawEvent(eventId);
-              await executeDraw(eventId);
-              showSuccess('Nuevo sorteo realizado');
-              loadEvent();
-            } catch (err) {
-              showError(err.message || 'Error al volver a sortear');
-            }
-          });
-        } else {
-          organizerSection.classList.remove('d-none');
-          organizerSection.innerHTML = `
-            <div class="card">
-              <div class="card-body">
-                <h5><i class="bi bi-tools me-2"></i>Acciones del organizador</h5>
-                <div class="d-flex gap-2 flex-wrap">
-                  <button class="btn btn-ai" id="runDrawOrganizerBtn">
-                    <i class="bi bi-shuffle me-2"></i>Realizar sorteo
-                  </button>
-                  <a href="../wishlist/?user=own" class="btn btn-outline-ai" hidden>Placeholder</a>
-                </div>
-                <div class="mt-2">
-                  <button class="btn btn-outline-ai btn-sm" id="copyInviteLinkBtn2">
-                    <i class="bi bi-copy me-1"></i>Copiar link de invitación
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
-          document.getElementById('runDrawOrganizerBtn').addEventListener('click', async () => {
-            if (!confirm('¿Realizar sorteo? No se podrá deshacer.')) return;
-            try {
-              const ok = await executeDraw(eventId);
-              if (ok) { loadEvent(); }
-            } catch (err) {
-              showError(err.message || 'Error al realizar sorteo');
-            }
-          });
-          document.getElementById('copyInviteLinkBtn2').addEventListener('click', async () => {
-            const link = document.getElementById('inviteLinkInput').value;
-            if (!link) return;
-            try {
-              await navigator.clipboard.writeText(link);
-              const btn = document.getElementById('copyInviteLinkBtn2');
-              const originalHtml = btn.innerHTML;
-              btn.innerHTML = '<i class="bi bi-check"></i> ¡Copiado!';
-              btn.classList.add('btn-success');
-              setTimeout(() => {
-                btn.innerHTML = originalHtml;
-                btn.classList.remove('btn-success');
-              }, 2000);
-            } catch (err) {
-              showError('Error al copiar enlace');
-            }
-          });
-        }
+function setupCountdown(eventDateTime) {
+  window.clearInterval(countdownInterval);
+  const target = new Date(eventDateTime).getTime();
+  let eventHasStarted = Date.now() >= target;
+
+  const update = () => {
+    const difference = target - Date.now();
+    if (difference <= 0) {
+      elements.countdownDays.textContent = '00';
+      elements.countdownHours.textContent = '00';
+      elements.countdownMinutes.textContent = '00';
+      elements.countdownSeconds.textContent = '00';
+      elements.countdownTitle.textContent = 'Encuentro iniciado';
+
+      if (!eventHasStarted) {
+        eventHasStarted = true;
+        window.clearInterval(countdownInterval);
+        void loadEvent();
       }
+      return;
     }
 
-    navLogout.addEventListener('click', (e) => { e.preventDefault(); logout(); });
-    loadUserNav();
-    loadEvent();
+    elements.countdownTitle.textContent = 'Falta para el encuentro';
+    const days = Math.floor(difference / 86_400_000);
+    const hours = Math.floor((difference % 86_400_000) / 3_600_000);
+    const minutes = Math.floor((difference % 3_600_000) / 60_000);
+    const seconds = Math.floor((difference % 60_000) / 1_000);
+    elements.countdownDays.textContent = String(days).padStart(2, '0');
+    elements.countdownHours.textContent = String(hours).padStart(2, '0');
+    elements.countdownMinutes.textContent = String(minutes).padStart(2, '0');
+    elements.countdownSeconds.textContent = String(seconds).padStart(2, '0');
+  };
+
+  update();
+  countdownInterval = window.setInterval(update, 1000);
+}
+
+async function loadEvent() {
+  try {
+    currentEvent = await getEventById(eventId);
+    const user = await getCurrentUser();
+    currentUserId = user?.id || null;
+    isCreator = Boolean(currentUserId && currentEvent.created_by === currentUserId);
+    const eventIsUpcoming = getEventStatus(currentEvent) === 'active';
+
+    elements.eventTitle.textContent = currentEvent.name;
+    document.getElementById('eventCodeDisplay').textContent = currentEvent.event_code.toUpperCase();
+    document.getElementById('eventDate').textContent = new Date(currentEvent.event_datetime).toLocaleString('es-AR', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+    document.getElementById('eventLocation').textContent = currentEvent.location;
+    document.getElementById('eventMin').textContent = Number(currentEvent.gift_min_value).toLocaleString('es-AR');
+    document.getElementById('eventMax').textContent = Number(currentEvent.gift_max_value).toLocaleString('es-AR');
+
+    elements.eventStatus.textContent = eventIsUpcoming ? 'Próximo' : 'Encuentro iniciado';
+    elements.eventStatus.classList.toggle('is-completed', !eventIsUpcoming);
+
+    const inviteUrl = new URL('../join/', window.location.href);
+    inviteUrl.searchParams.set('code', currentEvent.event_code);
+    elements.inviteLinkInput.value = inviteUrl.href;
+
+    let assignmentsExist = null;
+    try {
+      assignmentsExist = await hasAssignments(eventId);
+    } catch (error) {
+      console.error('No se pudo consultar el estado del sorteo:', error);
+    }
+
+    const canInvite = isCreator && eventIsUpcoming && assignmentsExist === false;
+    elements.inviteLinkContainer.classList.toggle('d-none', !canInvite);
+    document.getElementById('eventCodeDisplay').classList.toggle('d-none', !canInvite);
+    setupCountdown(currentEvent.event_datetime);
+    elements.eventLoading.classList.add('d-none');
+    elements.eventContent.classList.remove('d-none');
+
+    const canManageMembers = canInvite;
+    const members = await loadEventMembers({ canManageMembers });
+    if (assignmentsExist === null) {
+      elements.drawSection.innerHTML = '<div class="alert alert-warning" role="status">No pudimos confirmar el estado del sorteo. Por seguridad, no se habilitan acciones sobre participantes ni el sorteo.</div>';
+      return;
+    }
+
+    try {
+      await setupDrawUI(assignmentsExist, members?.length || 0);
+    } catch (error) {
+      console.error('No se pudo cargar el sorteo:', error);
+      elements.drawSection.innerHTML = '<div class="alert alert-warning" role="status">El evento está disponible, pero no pudimos cargar el estado del sorteo. Actualizá la página para reintentar.</div>';
+    }
+  } catch (error) {
+    console.error('No se pudo abrir el evento:', error);
+    elements.eventLoading.innerHTML = '<div class="alert alert-danger" role="alert">No pudimos abrir este evento. Iniciá sesión con la cuenta invitada o volvé a tus eventos para entrar con el código.</div><a href="../join/" class="btn btn-ai mt-3">Volver a mis eventos</a>';
+  }
+}
+
+async function setupDrawUI(alreadyHasAssignments, memberCount) {
+  elements.organizerActions.classList.add('d-none');
+  elements.organizerActions.replaceChildren();
+  elements.revealSection.classList.add('d-none');
+
+  if (isEventRevealed(currentEvent)) {
+    if (!alreadyHasAssignments) {
+      elements.drawSection.innerHTML = `
+        <section class="card">
+          <div class="card-body">
+            <span class="page-eyebrow">Encuentro iniciado</span>
+            <h3>El sorteo ya no está disponible</h3>
+            <p class="mb-0">La fecha del encuentro pasó sin asignaciones. La lista de participantes y las acciones del evento quedaron cerradas.</p>
+          </div>
+        </section>
+      `;
+      return;
+    }
+
+    elements.drawSection.innerHTML = `
+      <div class="alert alert-info" role="status">
+        <i class="bi bi-info-circle me-2" aria-hidden="true"></i>La fecha del encuentro ya llegó. Acá están los resultados del sorteo.
+      </div>
+    `;
+    elements.revealSection.classList.remove('d-none');
+    const revealData = await fetchReveal(eventId);
+    elements.revealTableBody.innerHTML = revealData.map((row) => `
+      <tr>
+        <td>${escapeHtml(row.giver_name)}</td>
+        <td><span class="reveal-arrow" aria-hidden="true">→</span> ${escapeHtml(row.receiver_name)}</td>
+      </tr>
+    `).join('');
+    return;
+  }
+
+  if (alreadyHasAssignments) {
+    const assignment = await fetchMyAssignment(eventId);
+    if (assignment?.length) {
+      const receiver = assignment[0];
+      const receiverName = receiver.receiver_alias || `${receiver.receiver_first_name} ${receiver.receiver_last_name}`.trim();
+      elements.drawSection.innerHTML = `
+        <section class="assignment-panel">
+          <span class="assignment-kicker">Tu momento secreto</span>
+          <h3>Ya tenés a quién sorprender</h3>
+          <div class="assignment-receiver-hidden" id="receiverName" hidden>${escapeHtml(receiverName)}</div>
+          <p class="assignments-hidden-note">Revelá tu asignación cuando estés a solas.</p>
+          <div class="assignment-actions">
+            <button class="assignment-reveal-btn" id="assignmentRevealBtn" type="button" aria-expanded="false" aria-controls="receiverName">Ver quién te tocó</button>
+            <a class="btn btn-light assignment-wishlist-link" href="../wishlist/?user=${encodeURIComponent(receiver.receiver_id)}" hidden>Ver su wishlist <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i></a>
+          </div>
+        </section>
+      `;
+      setupAssignmentReveal(elements.drawSection);
+    } else {
+      elements.drawSection.innerHTML = '<div class="alert alert-warning" role="status">No encontramos una asignación para tu usuario en este evento.</div>';
+    }
+  } else if (isCreator) {
+    const canDraw = memberCount >= 2;
+    elements.drawSection.innerHTML = `
+      <section class="card">
+        <div class="card-body">
+          <span class="page-eyebrow">Sorteo</span>
+          <h3>Aún no se realizó el sorteo</h3>
+          <p>${canDraw ? 'Cuando estés listo, asigná a cada participante su amigo invisible.' : 'Invitá al menos a una persona más para habilitar el sorteo.'}</p>
+          ${canDraw ? '<button class="btn btn-ai" id="runDrawButton" type="button"><i class="bi bi-shuffle me-2" aria-hidden="true"></i>Realizar sorteo</button>' : ''}
+        </div>
+      </section>
+    `;
+
+    const runDrawButton = document.getElementById('runDrawButton');
+    runDrawButton?.addEventListener('click', () => showActionConfirmation({
+      title: 'Realizar sorteo',
+      message: 'Se asignará una persona destinataria a cada participante. Revisá que la lista esté completa antes de continuar.',
+      warning: 'El sorteo solo puede realizarse antes de la fecha del encuentro y no se puede repetir mientras esté vigente.',
+      confirmLabel: 'Confirmar sorteo',
+      onConfirm: async () => {
+        const succeeded = await executeDraw(eventId);
+        if (succeeded) await loadEvent();
+      },
+    }));
+  } else {
+    elements.drawSection.innerHTML = `
+      <section class="card">
+        <div class="card-body">
+          <span class="page-eyebrow">Sorteo</span>
+          <h3>El organizador todavía no sorteó</h3>
+          <p class="mb-0">El sorteo se habilita cuando hay al menos dos participantes y antes de la fecha del encuentro.</p>
+        </div>
+      </section>
+    `;
+  }
+
+  if (!isCreator) return;
+  elements.organizerActions.classList.remove('d-none');
+
+  if (alreadyHasAssignments) {
+    elements.organizerActions.innerHTML = `
+      <section class="card">
+        <div class="card-body">
+          <span class="page-eyebrow">Organización</span>
+          <h3>Administrar sorteo</h3>
+          <p>La lista ya está cerrada para este sorteo. Si necesitás corregirlo, podés cancelarlo antes de la fecha del encuentro.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-danger" id="cancelDrawButton" type="button"><i class="bi bi-trash me-2" aria-hidden="true"></i>Cancelar sorteo</button>
+            <button class="btn btn-outline-ai" id="redrawButton" type="button"><i class="bi bi-shuffle me-2" aria-hidden="true"></i>Volver a sortear</button>
+          </div>
+        </div>
+      </section>
+    `;
+
+    document.getElementById('cancelDrawButton').addEventListener('click', () => showActionConfirmation({
+      title: 'Cancelar sorteo',
+      message: 'Se eliminarán todas las asignaciones vigentes del evento.',
+      warning: 'Esta opción solo está disponible antes de la fecha del encuentro.',
+      confirmLabel: 'Cancelar sorteo',
+      confirmClass: 'btn-danger',
+      onConfirm: async () => {
+        await cancelDrawEvent(eventId);
+        showSuccess('Sorteo cancelado.');
+        await loadEvent();
+      },
+    }));
+
+    document.getElementById('redrawButton').addEventListener('click', () => showActionConfirmation({
+      title: 'Volver a sortear',
+      message: 'Se reemplazará el reparto actual por una nueva asignación aleatoria.',
+      warning: 'Todas las personas deberán consultar nuevamente su asignación.',
+      confirmLabel: 'Volver a sortear',
+      confirmClass: 'btn-danger',
+      onConfirm: async () => {
+        await cancelDrawEvent(eventId);
+        const succeeded = await executeDraw(eventId);
+        if (succeeded) {
+          showSuccess('Se realizó un nuevo sorteo.');
+          await loadEvent();
+        }
+      },
+    }));
+    return;
+  }
+
+  elements.organizerActions.innerHTML = `
+    <section class="card">
+      <div class="card-body">
+        <span class="page-eyebrow">Organización</span>
+        <h3>Gestionar participantes</h3>
+        <p class="mb-3">Podés quitar personas mientras el encuentro no haya comenzado y todavía no exista un sorteo.</p>
+        <button class="btn btn-outline-ai" id="copyInviteLinkBtn2" type="button"><i class="bi bi-copy me-2" aria-hidden="true"></i>Copiar invitación</button>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('copyInviteLinkBtn2').addEventListener('click', copyInviteLink);
+}
+
+async function copyInviteLink() {
+  const link = elements.inviteLinkInput.value;
+  if (!link) return;
+
+  try {
+    await navigator.clipboard.writeText(link);
+    showSuccess('Enlace de invitación copiado.');
+  } catch {
+    showError('No se pudo copiar el enlace. Seleccionalo y copialo manualmente.');
+  }
+}
+
+elements.actionConfirm.addEventListener('click', async () => {
+  if (!pendingEventAction || eventActionInProgress) return;
+
+  eventActionInProgress = true;
+  elements.actionConfirm.disabled = true;
+  const originalLabel = elements.actionConfirm.textContent;
+  elements.actionConfirm.textContent = 'Procesando…';
+
+  try {
+    await pendingEventAction();
+  } catch (error) {
+    showError(error.message || 'No se pudo completar la acción.');
+  } finally {
+    pendingEventAction = null;
+    eventActionInProgress = false;
+    elements.actionConfirm.disabled = false;
+    elements.actionConfirm.textContent = originalLabel;
+    actionModal.hide();
+  }
+});
+
+elements.actionModal.addEventListener('hidden.bs.modal', () => {
+  if (!eventActionInProgress) pendingEventAction = null;
+});
+
+elements.membersGrid.addEventListener('click', (event) => {
+  const button = event.target.closest('.remove-member-btn');
+  if (!button) return;
+
+  const memberName = button.dataset.memberName || 'esta persona';
+  showActionConfirmation({
+    title: 'Quitar participante',
+    message: `Vas a quitar a ${memberName} de este evento.`,
+    warning: 'Solo se puede hacer antes de la fecha del encuentro y mientras no haya asignaciones.',
+    confirmLabel: 'Quitar participante',
+    confirmClass: 'btn-danger',
+    onConfirm: async () => {
+      await removeEventMember(eventId, button.dataset.memberId);
+      showSuccess(`${memberName} ya no participa del evento.`);
+      await loadEvent();
+    },
+  });
+});
+
+document.getElementById('copyInviteLinkBtn').addEventListener('click', copyInviteLink);
+elements.navLogout.addEventListener('click', (event) => {
+  event.preventDefault();
+  logout();
+});
+
+if (!eventId) {
+  window.location.replace('../join/');
+} else {
+  void loadUserNav();
+  void loadEvent();
+}

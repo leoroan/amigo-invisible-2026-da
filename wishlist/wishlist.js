@@ -1,9 +1,7 @@
 import { supabase } from '../js/supabase-client.js';
     import { getCurrentUser } from '../js/auth.js';
-    import { getWishlistForUser } from '../js/wishlist.js';
-    import { getSafeHttpUrl } from '../js/ui.js';
-    import { renderWishlistItems } from '../js/wishlist.js';
-    import { showError, showSuccess, initToasts, getDisplayName, getAvatarUrl } from '../js/ui.js';
+import { getWishlistForUser, renderWishlistItems } from '../js/wishlist.js';
+import { getSafeHttpUrl, getDisplayName, getAvatarUrl, initToasts } from '../js/ui.js';
 
     initToasts();
 
@@ -24,7 +22,7 @@ import { supabase } from '../js/supabase-client.js';
           .single();
 
         if (profileError || !profile) {
-          document.getElementById('wishlistLoading').innerHTML = '<p class="text-danger">Usuario no encontrado</p>';
+          document.getElementById('wishlistLoading').innerHTML = '<p class="text-danger" role="status">No encontramos esta wishlist.</p>';
           return;
         }
 
@@ -51,7 +49,6 @@ import { supabase } from '../js/supabase-client.js';
 
         if (isOwn) {
           document.getElementById('wishlistOwnerNote').textContent = 'Esta es tu wishlist.';
-          document.querySelector('a[href="../join/"]').style.display = 'none';
         } else {
           document.getElementById('wishlistOwnerNote').textContent = 'Estás viendo esta wishlist porque te tocó regalarle a esta persona.';
         }
@@ -63,7 +60,7 @@ import { supabase } from '../js/supabase-client.js';
 
         renderWishlistItems(items, document.getElementById('wishlistItemsContainer'), { editable: false });
       } catch (error) {
-        document.getElementById('wishlistLoading').innerHTML = '<p class="text-danger">Error al cargar</p>';
+        document.getElementById('wishlistLoading').innerHTML = '<p class="text-danger" role="status">No se pudo cargar la wishlist. Volvé a intentarlo.</p>';
         console.error(error);
       }
     }

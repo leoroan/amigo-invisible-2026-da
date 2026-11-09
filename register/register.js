@@ -53,7 +53,7 @@ import { register } from '../js/auth.js';
         const pendingCode = sessionStorage.getItem('inviteCode');
         if (pendingCode) {
           try {
-            const { joinEvent } = await import('./js/events.js');
+            const { joinEvent } = await import('../js/events.js');
             await joinEvent(pendingCode);
             showSuccess('Cuenta creada y ya estás dentro del evento.');
           } catch (error) {

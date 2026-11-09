@@ -145,10 +145,10 @@ export function renderWishlistItems(items, container, options = {}) {
   if (!items || items.length === 0) {
     container.innerHTML = `
       <div class="wishlist-empty">
-        <i class="bi bi-gift"></i>
-        <h4>Tu wishlist está vacía</h4>
-        <p>Agregá productos que te gustaría recibir.</p>
-        ${editable ? '<button class="btn btn-ai mt-3" data-bs-toggle="modal" data-bs-target="#addItemModal"><i class="bi bi-plus me-2"></i>Agregar primer item</button>' : ''}
+        <i class="bi bi-gift" aria-hidden="true"></i>
+        <h4>${editable ? 'Tu wishlist está vacía' : 'Esta wishlist todavía no tiene ideas'}</h4>
+        <p>${editable ? 'Agregá regalos que te gustaría recibir.' : 'Por ahora, esta persona no compartió sugerencias de regalos.'}</p>
+        ${editable ? '<button class="btn btn-ai mt-3" data-bs-toggle="modal" data-bs-target="#addItemModal"><i class="bi bi-plus me-2" aria-hidden="true"></i>Agregar primer item</button>' : ''}
       </div>
     `;
     return;

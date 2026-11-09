@@ -21,6 +21,14 @@ import { getCurrentUser, getCurrentProfile, logout, updateProfile, uploadAvatar 
         profileLoading.classList.add('d-none');
         profileContent.classList.remove('d-none');
         if (navUserName) navUserName.textContent = getDisplayName(profile);
+        const navAvatar = document.getElementById('navAvatar');
+        const navAvatarUrl = getAvatarUrl(profile);
+        if (navAvatarUrl) {
+          navAvatar.src = navAvatarUrl;
+          navAvatar.classList.remove('d-none');
+        } else {
+          navAvatar.classList.add('d-none');
+        }
         const avatar = getAvatarUrl(profile);
         if (avatar) {
           document.getElementById('profileAvatar').src = avatar;
@@ -47,16 +55,8 @@ import { getCurrentUser, getCurrentProfile, logout, updateProfile, uploadAvatar 
       try {
         const items = await getMyWishlist();
         renderWishlistItems(items, document.getElementById('wishlistContainer'), { editable: true });
-        document.querySelectorAll('.delete-wishlist').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            if (!confirm('¿Eliminar este item?')) return;
-            await deleteWishlistItem(btn.dataset.id);
-            showSuccess('Item eliminado');
-            loadWishlist();
-          });
-        });
       } catch (error) {
-        document.getElementById('wishlistContainer').innerHTML = '<p class="text-danger">Error al cargar wishlist</p>';
+        document.getElementById('wishlistContainer').innerHTML = '<p class="text-danger" role="status">Error al cargar wishlist.</p>';
       }
     }
 
@@ -85,6 +85,8 @@ import { getCurrentUser, getCurrentProfile, logout, updateProfile, uploadAvatar 
       if (!fileInput.files[0]) { showError('Selecciona una imagen'); return; }
       try {
         const url = await uploadAvatar(fileInput.files[0]);
+        navAvatar.src = url;
+        navAvatar.classList.remove('d-none');
         document.getElementById('profileAvatar').src = url;
         document.getElementById('profileAvatar').classList.remove('d-none');
         document.getElementById('profileAvatarPlaceholder').classList.add('d-none');
@@ -122,25 +124,56 @@ import { getCurrentUser, getCurrentProfile, logout, updateProfile, uploadAvatar 
     navLogout.addEventListener('click', (e) => { e.preventDefault(); logout(); });
     loadProfile();
 
-    // Edit wishlist item
     let editingItemId = null;
-    document.getElementById('wishlistContainer').addEventListener('click', async (e) => {
-      const btn = e.target.closest('.edit-wishlist');
-      if (!btn) return;
-      editingItemId = btn.dataset.id;
+    let deletingItemId = null;
+    const wishlistContainer = document.getElementById('wishlistContainer');
+    const deleteItemModal = new bootstrap.Modal(document.getElementById('deleteWishlistItemModal'));
+
+    wishlistContainer.addEventListener('click', async (e) => {
+      const deleteButton = e.target.closest('.delete-wishlist');
+      if (deleteButton) {
+        deletingItemId = deleteButton.dataset.id;
+        const itemCard = deleteButton.closest('.wishlist-item-card');
+        document.getElementById('deleteWishlistItemName').textContent = itemCard?.querySelector('.wishlist-item-name')?.textContent || 'este item';
+        deleteItemModal.show();
+        return;
+      }
+
+      const editButton = e.target.closest('.edit-wishlist');
+      if (!editButton) return;
+      editingItemId = editButton.dataset.id;
       try {
         const items = await getMyWishlist();
-        const item = items.find(i => i.id === editingItemId);
+        const item = items.find((wishlistItem) => wishlistItem.id === editingItemId);
         if (!item) return;
         document.getElementById('editItemName').value = item.name;
         document.getElementById('editItemDescription').value = item.description || '';
         document.getElementById('editItemUrl').value = item.url || '';
         document.getElementById('editItemImage').value = item.image_url || '';
         document.getElementById('editItemValue').value = item.estimated_value || '';
-        const modal = new bootstrap.Modal(document.getElementById('editItemModal'));
-        modal.show();
-      } catch (err) {
-        showError(err.message || 'Error al cargar item');
+        new bootstrap.Modal(document.getElementById('editItemModal')).show();
+      } catch (error) {
+        showError(error.message || 'Error al cargar item.');
+      }
+    });
+
+    document.getElementById('confirmDeleteWishlistItem').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      if (!deletingItemId || button.disabled) return;
+
+      button.disabled = true;
+      button.textContent = 'Eliminando…';
+      try {
+        await deleteWishlistItem(deletingItemId);
+        deleteItemModal.hide();
+        showSuccess('Item eliminado de tu wishlist.');
+        deletingItemId = null;
+        await loadWishlist();
+      } catch (error) {
+        showError(error.message || 'No se pudo eliminar el item.');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Eliminar item';
       }
     });
 
