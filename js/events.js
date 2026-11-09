@@ -131,15 +131,12 @@ export async function removeEventMember(eventId, memberUserId) {
   if (getEventStatus(event) !== 'active') throw new Error('El encuentro ya comenzó y la lista está cerrada.');
   if (await hasAssignments(eventId)) throw new Error('Primero habría que cancelar el sorteo para modificar la lista.');
 
-  const { data, error } = await supabase
-    .from('event_members')
-    .delete()
-    .eq('event_id', eventId)
-    .eq('user_id', memberUserId)
-    .select('user_id');
+  const { error } = await supabase.rpc('remove_event_member', {
+    p_event_id: eventId,
+    p_user_id: memberUserId,
+  });
 
   if (error) throw error;
-  if (!data?.length) throw new Error('No se pudo quitar a ese participante. Actualizá la página e intentá de nuevo.');
   return true;
 }
 
