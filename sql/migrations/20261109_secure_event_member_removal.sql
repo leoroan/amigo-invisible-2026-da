@@ -58,7 +58,8 @@ begin
   where em.event_id = p_event_id and em.user_id = p_user_id;
   get diagnostics v_deleted_count = row_count;
   if v_deleted_count <> 1 then
-    raise exception 'No se pudo quitar al participante. Actualizá la página e intentá de nuevo.';
+  raise exception 'No se pudo quitar al participante. Actualizá la página e intentá de nuevo.'
+    using errcode = '55000';
   end if;
 end;
 $function$;
