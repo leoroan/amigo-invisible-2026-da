@@ -50,9 +50,406 @@
       href="../apple-touch-icon.png"
     />
     <link rel="manifest" href="../site.webmanifest" />
+
+    <style>
+      /* =========================================================
+         JOIN PAGE — Ajustes exclusivos de esta vista
+         ========================================================= */
+
+      .join-page {
+        padding-bottom: 2rem;
+      }
+
+      /* Navegación */
+
+      .join-page .navbar {
+        background: rgba(247, 245, 239, 0.92);
+        border-bottom: 1px solid rgba(80, 65, 45, 0.08);
+        backdrop-filter: blur(14px);
+      }
+
+      .join-page .navbar-brand {
+        font-family: "Fraunces", serif;
+        font-size: 1.35rem;
+        font-weight: 600;
+        letter-spacing: -0.04em;
+      }
+
+      .join-page .app-nav-links {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-left: 2rem;
+      }
+
+      .join-page .app-nav-links .nav-link {
+        padding: 0.55rem 0.9rem;
+        border-radius: 999px;
+        color: #596273;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition:
+          background 0.2s ease,
+          color 0.2s ease;
+      }
+
+      .join-page .app-nav-links .nav-link:hover,
+      .join-page .app-nav-links .nav-link[aria-current="page"] {
+        color: #78654a;
+        background: rgba(120, 101, 74, 0.09);
+      }
+
+      .join-page #navUserDropdown {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border-radius: 50%;
+        border-color: rgba(80, 65, 45, 0.16);
+        color: #66563f;
+      }
+
+      /* Contenido */
+
+      .join-page main > .container {
+        max-width: 1160px;
+      }
+
+      /* Hero */
+
+      .join-page .join-hero {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(2rem, 5vw, 3.5rem);
+        margin-top: 1.25rem;
+        border: 1px solid rgba(120, 101, 74, 0.1);
+        border-radius: 1.5rem;
+        background:
+          radial-gradient(
+            circle at 90% 20%,
+            rgba(202, 177, 135, 0.19),
+            transparent 32%
+          ),
+          linear-gradient(120deg, #fffdf8 0%, #f3eee4 100%);
+      }
+
+      .join-page .join-hero::after {
+        content: "✳";
+        position: absolute;
+        right: 7%;
+        top: 50%;
+        transform: translateY(-50%) rotate(-12deg);
+        color: rgba(120, 101, 74, 0.1);
+        font-size: clamp(8rem, 17vw, 13rem);
+        line-height: 1;
+        pointer-events: none;
+      }
+
+      .join-page .join-hero .eyebrow {
+        margin-bottom: 0.85rem;
+        color: #927a57;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .join-page .join-hero .greeting {
+        max-width: 700px;
+        margin-bottom: 0.8rem;
+        color: #293244;
+        font-family: "Fraunces", serif;
+        font-size: clamp(2.5rem, 5vw, 4rem);
+        font-weight: 600;
+        letter-spacing: -0.055em;
+        line-height: 1.08;
+      }
+
+      .join-page .join-hero .hero-sub {
+        max-width: 490px;
+        color: #697080;
+        font-size: 1rem;
+        line-height: 1.7;
+      }
+
+      /* Acceso para unirse */
+
+      .join-page .join-access {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem 1.75rem;
+        border: 1px solid rgba(120, 101, 74, 0.12);
+        border-radius: 1.2rem;
+        background: #fff;
+        box-shadow: 0 8px 30px rgba(47, 39, 26, 0.035);
+      }
+
+      .join-page .join-access-icon {
+        display: grid;
+        flex: 0 0 52px;
+        width: 52px;
+        height: 52px;
+        place-items: center;
+        border-radius: 16px;
+        background: #f2eee5;
+        color: #806c4c;
+        font-size: 1.35rem;
+      }
+
+      .join-page .join-access h2 {
+        margin-bottom: 0.3rem;
+        color: #293244;
+        font-family: "Fraunces", serif;
+        font-size: 1.35rem;
+        font-weight: 600;
+      }
+
+      .join-page .join-access p {
+        margin-bottom: 0;
+        color: #7a7f8a;
+        font-size: 0.86rem;
+      }
+
+      .join-page .join-access-form {
+        flex: 1;
+        min-width: 280px;
+      }
+
+      .join-page .join-access .input-group {
+        overflow: hidden;
+        border: 1px solid #e9e5dc;
+        border-radius: 0.75rem;
+        background: #fbfaf7;
+      }
+
+      .join-page .join-access .input-group-text {
+        padding-left: 1rem;
+        border: 0;
+        background: transparent !important;
+        color: #9a8b74;
+      }
+
+      .join-page .join-access .form-control {
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        font-size: 0.9rem;
+        letter-spacing: 0.08em;
+      }
+
+      .join-page .join-access .form-control:focus {
+        background: #fff;
+      }
+
+      .join-page .join-access .btn {
+        margin: 0.3rem;
+        border-radius: 0.55rem !important;
+        padding-inline: 1.2rem;
+      }
+
+      .join-page .join-access .form-text {
+        padding-left: 0.2rem;
+        color: #92949b;
+        font-size: 0.75rem;
+      }
+
+      /* Encabezado de eventos */
+
+      .join-page .events-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 3.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .join-page .events-heading .section-eyebrow {
+        margin-bottom: 0.4rem;
+        color: #998366;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      .join-page .events-heading h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0;
+        color: #293244;
+        font-family: "Fraunces", serif;
+        font-size: clamp(1.8rem, 4vw, 2.4rem);
+        font-weight: 600;
+        letter-spacing: -0.045em;
+      }
+
+      .join-page #eventsCount {
+        padding: 0.35rem 0.65rem;
+        border: 1px solid rgba(120, 101, 74, 0.12);
+        background: #eee8dc;
+        color: #78654a;
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .join-page #noEventsNotice {
+        margin-top: 0.45rem;
+        color: #858894;
+        font-size: 0.86rem;
+      }
+
+      .join-page .events-heading .btn {
+        flex-shrink: 0;
+        padding: 0.75rem 1.15rem;
+        border-radius: 0.7rem;
+      }
+
+      /* Estados */
+
+      .join-page #eventsLoading {
+        padding: 4rem 1rem !important;
+      }
+
+      .join-page .empty-state {
+        padding: 4rem 1.5rem;
+        border: 1px dashed rgba(120, 101, 74, 0.25);
+        border-radius: 1.25rem;
+        background: rgba(255, 255, 255, 0.55);
+        text-align: center;
+      }
+
+      .join-page .empty-state .empty-icon {
+        display: grid;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 1.25rem;
+        place-items: center;
+        border-radius: 22px;
+        background: #f0ebe1;
+        color: #8b7757;
+        font-size: 1.8rem;
+      }
+
+      .join-page .empty-state h3 {
+        color: #293244;
+        font-family: "Fraunces", serif;
+        font-size: 1.65rem;
+      }
+
+      .join-page .empty-state p {
+        max-width: 420px;
+        margin: 0 auto;
+        color: #777e8b;
+        line-height: 1.7;
+      }
+
+      .join-page .empty-state .btn {
+        border-radius: 0.7rem;
+        padding: 0.75rem 1.2rem;
+      }
+
+      /* Footer */
+
+      .join-page .footer {
+        border-top: 1px solid rgba(80, 65, 45, 0.08);
+      }
+
+      .join-page .footer p {
+        font-size: 0.8rem;
+      }
+
+      /* Responsive */
+
+      @media (max-width: 767.98px) {
+        .join-page .app-nav-links {
+          gap: 0;
+          margin-left: 0.5rem;
+        }
+
+        .join-page .app-nav-links .nav-link {
+          padding-inline: 0.55rem;
+          font-size: 0.8rem;
+        }
+
+        .join-page .join-hero {
+          margin-top: 0.5rem;
+          padding: 2rem 1.5rem;
+        }
+
+        .join-page .join-hero::after {
+          right: -1rem;
+          top: auto;
+          bottom: -2rem;
+          transform: none;
+          font-size: 8rem;
+        }
+
+        .join-page .join-hero .hero-sub {
+          max-width: 85%;
+          font-size: 0.9rem;
+        }
+
+        .join-page .join-access {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 1rem;
+          padding: 1.25rem;
+        }
+
+        .join-page .join-access-form {
+          flex-basis: 100%;
+        }
+
+        .join-page .events-heading {
+          align-items: flex-start;
+          flex-direction: column;
+          margin-top: 2.75rem;
+        }
+
+        .join-page .events-heading > .btn {
+          width: 100%;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .join-page .navbar-brand {
+          font-size: 1.1rem;
+        }
+
+        .join-page .navbar-brand i {
+          font-size: 0.95rem;
+        }
+
+        .join-page .app-nav-links .nav-link {
+          font-size: 0.75rem;
+        }
+
+        .join-page #navUserDropdown {
+          width: 36px;
+          height: 36px;
+        }
+
+        .join-page .join-access .input-group {
+          flex-wrap: wrap;
+        }
+
+        .join-page .join-access .input-group .form-control {
+          flex: 1;
+        }
+
+        .join-page .join-access .input-group .btn {
+          width: calc(100% - 0.6rem);
+          margin-top: 0;
+        }
+      }
+    </style>
   </head>
 
-  <body class="app-page">
+  <body class="app-page join-page">
     <nav
       class="navbar navbar-expand-lg navbar-light"
       aria-label="Navegación principal"
@@ -71,7 +468,7 @@
           <a class="nav-link" href="../create-event/"> Crear evento </a>
         </div>
 
-        <div class="d-flex align-items-center">
+        <div class="d-flex align-items-center ms-auto">
           <span
             class="text-muted me-3 d-none d-sm-inline"
             id="navUserName"
@@ -136,110 +533,101 @@
       </div>
     </nav>
 
-    <main class="py-4">
+    <main class="join-page-main">
       <div class="container">
-        <section class="join-hero mb-4">
-          <div class="row align-items-center g-4">
-            <div class="col-lg-7">
-              <p class="eyebrow">Tu próxima sorpresa empieza acá</p>
+        <!-- Bienvenida -->
+        <section class="join-hero">
+          <div class="row align-items-center">
+            <div class="col-lg-9">
+              <p class="eyebrow">Tu espacio de encuentros</p>
 
               <h1 class="greeting" id="welcomeName">¡Hola!</h1>
 
               <p class="hero-sub mb-0">
-                Organizá tus encuentros, consultá los detalles y compartí la
-                ilusión.
+                Cada evento tiene una historia por empezar. Organizá tus
+                intercambios y descubrí a quién sorprender.
               </p>
             </div>
           </div>
         </section>
 
-        <section class="row justify-content-center mb-5">
-          <div class="col-lg-7 col-xl-6">
-            <div class="card border-0 shadow-sm">
-              <div class="card-body p-4 p-sm-5">
-                <div class="text-center mb-3">
-                  <i
-                    class="bi bi-plus-circle display-5 text-ai"
-                    aria-hidden="true"
-                  ></i>
+        <!-- Unirse a un evento -->
+        <section class="mt-4" aria-labelledby="joinSectionHeading">
+          <div class="join-access">
+            <div class="join-access-icon">
+              <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+            </div>
+
+            <div>
+              <h2 id="joinSectionHeading">¿Tenés una invitación?</h2>
+              <p>Ingresá el código que te compartieron para sumarte.</p>
+            </div>
+
+            <div class="join-access-form">
+              <form id="joinForm" class="needs-validation" novalidate>
+                <label class="visually-hidden" for="joinEventCode">
+                  Código del evento
+                </label>
+
+                <div class="input-group">
+                  <span class="input-group-text">
+                    <i class="bi bi-lock" aria-hidden="true"></i>
+                  </span>
+
+                  <input
+                    type="text"
+                    class="form-control text-uppercase"
+                    id="joinEventCode"
+                    name="eventCode"
+                    placeholder="A1B2C3D4E5F6"
+                    minlength="8"
+                    maxlength="12"
+                    pattern="(?:[A-Fa-f0-9]{8}|[A-Fa-f0-9]{12})"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    aria-describedby="joinCodeHelp"
+                    required
+                  />
+
+                  <button class="btn btn-primary" type="submit">
+                    Unirme
+                    <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                  </button>
                 </div>
 
-                <h2 class="h5 fw-semibold text-center mb-2">
-                  Sumate a un evento
-                </h2>
+                <div class="form-text" id="joinCodeHelp">
+                  El código debe tener exactamente 8 o 12 caracteres.
+                </div>
 
-                <p class="text-muted text-center mb-4">
-                  Ingresá el código que te compartieron para sumarte al
-                  intercambio.
-                </p>
-
-                <form id="joinForm" class="needs-validation" novalidate>
-                  <label class="visually-hidden" for="joinEventCode">
-                    Código del evento
-                  </label>
-
-                  <div class="input-group input-group-lg">
-                    <span class="input-group-text bg-white border-end-0">
-                      <i class="bi bi-lock" aria-hidden="true"></i>
-                    </span>
-
-                    <input
-                      type="text"
-                      class="form-control border-start-0 text-uppercase"
-                      id="joinEventCode"
-                      name="eventCode"
-                      placeholder="A1B2C3D4E5F6"
-                      minlength="8"
-                      maxlength="12"
-                      pattern="(?:[A-Fa-f0-9]{8}|[A-Fa-f0-9]{12})"
-                      autocomplete="off"
-                      autocapitalize="characters"
-                      aria-describedby="joinCodeHelp"
-                      required
-                    />
-
-                    <button class="btn btn-primary" type="submit">
-                      <i class="bi bi-box-arrow-in-right me-2"></i>
-                      Unirme
-                    </button>
-                  </div>
-
-                  <div class="form-text mt-2" id="joinCodeHelp">
-                    El código debe tener exactamente 8 o 12 caracteres.
-                  </div>
-
-                  <div class="invalid-feedback">
-                    Ingresá un código válido de 8 o 12 caracteres.
-                  </div>
-                </form>
-              </div>
+                <div class="invalid-feedback">
+                  Ingresá un código válido de 8 o 12 caracteres.
+                </div>
+              </form>
             </div>
           </div>
         </section>
 
+        <!-- Eventos -->
         <section aria-labelledby="eventsHeading">
-          <div
-            class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"
-          >
+          <div class="events-heading">
             <div>
-              <h2 class="fw-bold display-6 mb-1" id="eventsHeading">
-                <i class="bi bi-calendar-week text-ai me-2"></i>
-                Tus eventos
+              <p class="section-eyebrow">Tus encuentros</p>
 
-                <span
-                  class="badge bg-primary-subtle text-primary rounded-pill align-middle"
-                  id="eventsCount"
+              <h2 id="eventsHeading">
+                Mis eventos
+
+                <span class="badge rounded-pill align-middle" id="eventsCount"
                   >0</span
                 >
               </h2>
 
-              <p class="text-muted small mb-0" id="noEventsNotice">
+              <p class="small mb-0" id="noEventsNotice">
                 Todos tus encuentros, en un solo lugar.
               </p>
             </div>
 
             <a href="../create-event/" class="btn btn-ai">
-              <i class="bi bi-calendar-plus me-1"></i>
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
               Crear evento
             </a>
           </div>
@@ -253,17 +641,18 @@
 
           <div id="eventsEmpty" class="empty-state d-none">
             <div class="empty-icon">
-              <i class="bi bi-calendar-event"></i>
+              <i class="bi bi-calendar-heart" aria-hidden="true"></i>
             </div>
 
-            <h3 class="fw-semibold">Todavía no tenés eventos</h3>
+            <h3 class="fw-semibold">Todavía no hay encuentros</h3>
 
             <p class="text-muted">
-              Creá un evento o sumate con un código de invitación para empezar.
+              Este espacio está esperando tu próximo intercambio. Podés crear
+              uno o sumarte con un código de invitación.
             </p>
 
             <a href="../create-event/" class="btn btn-primary mt-3">
-              <i class="bi bi-calendar-plus me-2"></i>
+              <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>
               Crear mi primer evento
             </a>
           </div>

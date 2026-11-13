@@ -1,49 +1,82 @@
-@import url("../css/styles.css");
+/* ============================================================================
+   Vista Join - estilos exclusivos de esta p+Igina
+   (hero compacto, tarjetas de evento, integrantes, c+¦digos y acciones)
+   Nota: no importa styles.css. El HTML ya carga la base global a trav+®s de
+   Bootstrap y ../css/redesign.css (vista .app-page); este archivo s+¦lo a+¦ade
+   lo propio de Join para que los estilos espec+Lficos prevalezcan sin conflictos
+   de cascada.
+   ============================================================================ */
+
+/* --------------- Hero compacto: fondo claro, texto oscuro, sin degradado --------------- */
 .join-hero {
-  padding: clamp(1.75rem, 4vw, 3rem);
-  border-radius: 1.25rem;
+  padding: 1.1rem 1.6rem;
+  margin-bottom: 1.25rem;
+  border-radius: 1rem;
   overflow: hidden;
+  background: #f7f5ef;
+  color: #21342d;
+}
+
+.join-hero .eyebrow {
+  margin-bottom: 0.2rem;
+  color: #8b6927;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .join-hero .greeting {
-  margin-bottom: 0.65rem;
-  line-height: 1.1;
+  margin: 0 0 0.2rem;
+  color: #21342d;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .join-hero .hero-sub {
   max-width: 42rem;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 1.05rem;
+  color: #697080;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  margin: 0;
 }
 
+@media (max-width: 575.98px) {
+  .join-hero { padding: 1rem 1.15rem; }
+  .join-hero .greeting { font-size: 1.65rem; }
+  .join-hero .hero-sub { font-size: 0.82rem; }
+}
+
+/* --------------- Tarjeta de evento --------------- */
 .event-card {
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border: 1px solid rgba(30, 41, 59, 0.09);
-  border-radius: 1.1rem;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(30, 41, 59, 0.055);
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    border-color 0.18s ease;
+  border: 1px solid #e4e5dc;
+  border-radius: 1.2rem;
+  background: #fffefa;
+  box-shadow: 0 8px 24px rgb(29 53 42 / 6%);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .event-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(30, 41, 59, 0.16);
-  box-shadow: 0 14px 32px rgba(30, 41, 59, 0.1);
+  border-color: #bdcec2;
+  box-shadow: 0 18px 42px rgb(29 53 42 / 7%);
 }
 
 .event-card-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
-  padding: 1.1rem 1.25rem 0.85rem;
-  border-bottom: 1px solid #f0f1f3;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 1rem 1.2rem 0.8rem;
+  border-bottom: 1px solid #e4e5dc;
+  background: #fcfbf7;
 }
 
 .event-status,
@@ -51,18 +84,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.025em;
 }
 
-.event-status {
-  color: #176b45;
-}
+.event-status { color: #24634d; }
 
-.event-status.is-completed {
-  color: #667085;
-}
+.event-status.is-completed { color: #68716d; }
 
 .event-status-dot {
   width: 0.48rem;
@@ -72,79 +100,81 @@
 }
 
 .event-role {
-  color: #8a6417;
+  color: #8b6927;
   white-space: nowrap;
 }
 
 .event-card-main {
-  padding: 1.15rem 1.25rem 1rem;
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
 }
 
 .event-card-title {
-  margin: 0 0 1rem;
-  color: #202938;
+  margin: 0;
+  color: #21342d;
   font-family: "Fraunces", Georgia, serif;
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.event-card-details {
-  display: grid;
-  gap: 0.75rem;
-}
+.event-card-details { display: grid; gap: 0.7rem; }
 
 .event-detail {
   display: flex;
+  min-width: 0;
   align-items: flex-start;
   gap: 0.7rem;
-  color: #596273;
-  font-size: 0.9rem;
-  line-height: 1.4;
+  color: #67766e;
+  font-size: 0.91rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .event-detail-icon {
   display: inline-flex;
-  flex: 0 0 1.8rem;
   width: 1.8rem;
   height: 1.8rem;
+  flex: 0 0 1.8rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.55rem;
-  background: #f5f3ee;
-  color: var(--ai-primary, #78654a);
+  border-radius: 0.6rem;
+  background: #e8f1eb;
+  color: #24634d;
 }
 
 .event-card-members {
-  margin: 0 1.25rem;
-  padding: 0.9rem 0;
-  border-top: 1px solid #f0f1f3;
-  border-bottom: 1px solid #f0f1f3;
+  margin: 0 1.2rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid #e4e5dc;
+  border-bottom: 1px solid #e4e5dc;
 }
 
 .event-card-members-heading {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   margin-bottom: 0.65rem;
-  color: #596273;
-  font-size: 0.78rem;
-  font-weight: 700;
+  color: #67766e;
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.045em;
 }
 
 .event-member-total {
   display: inline-grid;
-  min-width: 1.55rem;
-  height: 1.55rem;
+  min-width: 1.65rem;
+  height: 1.65rem;
   place-items: center;
-  padding: 0 0.35rem;
-  border-radius: 99px;
-  background: #f2f0eb;
-  color: #45413a;
-  font-size: 0.75rem;
+  padding-inline: 0.35rem;
+  border-radius: 999px;
+  background: #e8f1eb;
+  color: #194b39;
+  font-size: 0.78rem;
+  letter-spacing: 0;
 }
 
 .event-card .join-event-members {
@@ -156,9 +186,7 @@
   border: 0;
 }
 
-.event-card .join-event-members .members-title {
-  display: none;
-}
+.event-card .join-event-members .members-title { display: none; }
 
 .event-card .join-member-group {
   display: inline-flex;
@@ -172,7 +200,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #596273;
+  color: #56665d;
   font-size: 0.78rem;
 }
 
@@ -187,25 +215,28 @@
 .event-card .join-member-avatar-placeholder {
   display: grid;
   place-items: center;
-  background: #f1f2f4;
-  color: #7b8492;
+  background: #edf0eb;
+  color: #748278;
   font-size: 1.2rem;
 }
 
 .event-card .join-member-count {
-  color: #687386;
-  font-size: 0.78rem;
+  color: #67766e;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
 .event-no-members {
-  color: #8992a0;
-  font-size: 0.85rem;
+  color: #67766e;
+  font-size: 0.82rem;
 }
 
+/* --------------- C+¦digos de evento --------------- */
 .event-card-footer {
+  display: grid;
+  gap: 0.85rem;
   margin-top: auto;
-  padding: 1rem 1.25rem 1.2rem;
+  padding: 1rem 1.2rem 1.2rem;
 }
 
 .event-code-row {
@@ -215,9 +246,9 @@
   gap: 0.75rem;
   margin-bottom: 0.9rem;
   padding: 0.7rem 0.8rem;
-  border: 1px dashed #d9d5cc;
-  border-radius: 0.7rem;
-  background: #faf9f6;
+  border: 1px dashed #d5d9cd;
+  border-radius: 0.75rem;
+  background: #f8f7f1;
 }
 
 .event-code-row > div {
@@ -227,79 +258,49 @@
 }
 
 .event-code-label {
-  color: #858b96;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  color: #758178;
+  font-size: 0.67rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .event-code-value {
-  color: #333b49;
+  color: #21342d;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.95rem;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.12em;
   overflow-wrap: anywhere;
 }
 
 .event-copy-btn {
   display: grid;
-  flex: 0 0 2.25rem;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
   place-items: center;
-  border: 1px solid #e3e0d9;
-  border-radius: 0.6rem;
+  border: 1px solid #e4e5dc;
+  border-radius: 0.7rem;
   background: #fff;
-  color: #555f6e;
+  color: #21342d;
 }
 
 .event-copy-btn:hover {
-  border-color: #bdb5a7;
-  background: #f5f3ee;
+  border-color: #bdcec2;
+  background: #e8f1eb;
 }
 
+/* --------------- Acciones de la tarjeta --------------- */
 .event-card-actions {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.65rem;
 }
 
 .event-card-actions > * {
   flex: 1;
   min-width: 0;
+  background: #f8f7f1;
   white-space: nowrap;
-}
-
-@media (max-width: 575.98px) {
-  .event-card-actions {
-    flex-direction: column;
-  }
-
-  .event-card-top {
-    padding-inline: 1rem;
-  }
-
-  .event-card-main,
-  .event-card-footer {
-    padding-inline: 1rem;
-  }
-
-  .event-card-members {
-    margin-inline: 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .event-card {
-    transition: none;
-  }
-  .event-card:hover {
-    transform: none;
-  }
-}
-
-.event-card-actions {
-  display: flex;
-  gap: 0.6rem;
 }
 
 .event-card-actions .btn {
@@ -310,21 +311,75 @@
   min-height: 2.5rem;
 }
 
-.event-card-actions .delete-event-btn {
-  flex: 0 0 auto;
-}
+.event-card-actions .delete-event-btn { flex: 0 0 auto; }
 
 @media (max-width: 575.98px) {
   .event-card-actions {
-    flex-direction: row;
+    flex-direction: column;
   }
 
-  .event-card-actions .delete-event-btn {
-    flex: 0 0 auto;
-  }
+  .event-card-actions .btn { width: 100%; }
+
+  .event-card-actions .delete-event-btn { flex: 0 0 auto; }
+
+  .event-card-top { padding-inline: 1rem; }
+
+  .event-card-main,
+  .event-card-footer { padding-inline: 1rem; }
+
+  .event-card-members { margin-inline: 1rem; }
 }
 
-#navAvatar {
-  display: none;
-  object-fit: cover;
+@media (prefers-reduced-motion: reduce) {
+  .event-card { transition: none; }
+  .event-card:hover { transform: none; }
 }
+
+/* --------------- Formulario de unirse por c+¦digo --------------- */
+#joinForm .input-group { gap: 0.55rem; }
+
+#joinForm .input-group-text,
+#joinForm .form-control {
+  min-height: 3.25rem;
+  border: 1px solid #e4e5dc !important;
+  border-radius: 0.78rem !important;
+  background: #fff;
+}
+
+#joinForm .input-group-text { padding-inline: 1rem; color: #67766e; }
+
+#joinForm .form-control { min-width: 0; box-shadow: none; }
+
+#joinForm .btn {
+  min-height: 3.25rem;
+  padding-inline: 1.25rem;
+  border-radius: 0.78rem !important;
+}
+
+@media (max-width: 575.98px) {
+  #joinForm .input-group {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  #joinForm .input-group .input-group-text { grid-column: 1; }
+  #joinForm .input-group .form-control { grid-column: 2; }
+  #joinForm .input-group .btn { grid-column: 1 / -1; width: 100%; }
+}
+
+/* --------------- T+Ltulo de la secci+¦n de eventos --------------- */
+#eventsHeading {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+}
+
+#eventsHeading .badge {
+  border: 1px solid #d8e5db;
+  background: #e8f1eb !important;
+  color: #194b39 !important;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* --------------- Navegaci+¦n de esta vista --------------- */
+#navAvatar { display: none; object-fit: cover; }

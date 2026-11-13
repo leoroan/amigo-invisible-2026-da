@@ -48,11 +48,13 @@ import { supabase } from '../js/supabase-client.js';
           btn.disabled = true;
 
           await login(email, password);
+          // Sync session to ensure RPC can access authenticated user context
+          await supabase.auth.getSession();
           showSuccess('¡Bienvenido de vuelta!');
           const pendingCode = sessionStorage.getItem('inviteCode');
           if (pendingCode) {
             try {
-              const { joinEvent } = await import('./js/events.js');
+              const { joinEvent } = await import('../js/events.js');
               await joinEvent(pendingCode);
               sessionStorage.removeItem('inviteCode');
               showSuccess('Ya estás dentro del evento.');
