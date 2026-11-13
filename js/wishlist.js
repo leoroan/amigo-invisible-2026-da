@@ -1,13 +1,21 @@
 import { supabase } from './supabase-client.js';
 import { formatCurrency, getSafeHttpUrl } from './ui.js';
 import { getCurrentUser } from './auth.js';
+import { CacheManager } from './cache-manager.js';
 
 // ============================================================================
 // Wishlist: CRUD + render
 // ============================================================================
 
-export async function getMyWishlist() {
-  const user = await getCurrentUser();
+export async function getMyWishlist(userId = null) {
+  const targetUserId = userId || (await getCurrentUser())?.id;
+
+  // Intentar obtener del caché primero (TTL: 5 minutos)
+  const cachedWishlist = CacheManager.get('my_wishlist', targetUserId, 5 * 60 * 1000);
+  if (cachedWishlist !== null) return cachedWishlist;
+
+  // Si no hay caché, consultar Supabase
+  const user = targetUserId ? await getCurrentUser(targetUserId) : await getCurrentUser();
   if (!user) return [];
 
   const { data, error } = await supabase
@@ -17,6 +25,9 @@ export async function getMyWishlist() {
     .order('created_at', { ascending: false });
 
   if (error) throw error;
+
+  // Guardar en caché
+  CacheManager.set('my_wishlist', data, targetUserId, 5 * 60 * 1000);
   return data;
 }
 
@@ -61,6 +72,10 @@ export async function addWishlistItem(item) {
     .single();
 
   if (error) throw error;
+  // Invalidar caché después de agregar un nuevo item
+  if (user) {
+    CacheManager.invalidate('my_wishlist', user.id);
+  }
   return data;
 }
 
@@ -132,6 +147,11 @@ export async function uploadWishlistImage(file) {
     .upload(fileName, file, { upsert: false, contentType: file.type });
 
   if (uploadError) throw uploadError;
+
+  // Invalidar caché después de actualizar un item de wishlist
+  if (user) {
+    CacheManager.invalidate('my_wishlist', user.id);
+  }
 
   const { data: { publicUrl } } = supabase.storage.from('wishlist-images').getPublicUrl(fileName);
   return publicUrl;
