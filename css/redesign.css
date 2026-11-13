@@ -64,10 +64,12 @@ body.app-page {
 
 .app-page a {
   color: var(--app-green);
+  text-decoration: none;
 }
 
 .app-page a:hover {
   color: var(--app-green-dark);
+  text-decoration: underline;
 }
 
 .app-page :focus-visible {
@@ -119,6 +121,7 @@ body.app-page {
   color: var(--app-muted);
   font-size: 0.9rem;
   font-weight: 600;
+  background: transparent;
 }
 
 .app-page .app-nav-links .nav-link:hover,
@@ -416,6 +419,15 @@ body.app-page {
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+@media (max-width: 575.98px) {
+  .app-page .countdown-unit {
+    min-width: 2.6rem;
+  }
+  .app-page .countdown-unit:last-child {
+    display: none;
+  }
 }
 
 .app-page .members-count {

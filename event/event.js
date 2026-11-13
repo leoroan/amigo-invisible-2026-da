@@ -5,6 +5,7 @@ import {
   getEventStatus,
   hasAssignments,
   removeEventMember,
+  deleteEvent,
 } from "../js/events.js";
 import {
   executeDraw,
@@ -42,6 +43,7 @@ const elements = {
   membersCount: document.getElementById("membersCount"),
   drawSection: document.getElementById("drawSection"),
   organizerActions: document.getElementById("organizerActions"),
+  deleteEventBtn: document.getElementById("deleteEventBtn"),
   revealSection: document.getElementById("revealSection"),
   revealTableBody: document.getElementById("revealTableBody"),
   countdownTitle: document.getElementById("countdownTitle"),
@@ -237,6 +239,10 @@ async function loadEvent() {
     } catch (error) {
       console.error("No se pudo consultar el estado del sorteo:", error);
     }
+
+    const canDeleteEvent = isCreator && eventIsUpcoming;
+
+    elements.deleteEventBtn.classList.toggle("d-none", !canDeleteEvent);
 
     const canInvite =
       isCreator && eventIsUpcoming && assignmentsExist === false;
@@ -510,6 +516,21 @@ document
 elements.navLogout.addEventListener("click", (event) => {
   event.preventDefault();
   logout();
+});
+
+elements.deleteEventBtn.addEventListener("click", () => {
+  showActionConfirmation({
+    title: "Eliminar evento",
+    message: `¿Estás seguro de que querés eliminar "${currentEvent.name}"?`,
+    warning:
+      "Esta acción es irreversible. Se eliminarán el evento, sus participantes y las asignaciones asociadas.",
+    confirmLabel: "Eliminar evento",
+    confirmClass: "btn-danger",
+    onConfirm: async () => {
+      await deleteEvent(eventId);
+      window.location.replace("../join/");
+    },
+  });
 });
 
 if (!eventId) {

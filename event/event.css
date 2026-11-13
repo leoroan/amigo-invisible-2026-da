@@ -1,1 +1,427 @@
-@import url("../css/styles.css");
+/* ============================================================================
+   Event page - Evento específico
+   ============================================================================ */
+
+/* Event detail header */
+.app-page .event-detail-header {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--ai-card);
+  border-radius: var(--ai-radius);
+  border: 1px solid var(--ai-border);
+  margin-bottom: 2rem;
+}
+
+.app-page .event-detail-header > .d-flex:first-child {
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.app-page .event-detail-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-page .event-detail-title {
+  margin: 0 0 0.5rem;
+  color: var(--ai-primary);
+  font-family: var(--ai-font-serif);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.app-page .event-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--ai-radius);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.app-page .event-status-pill.próximo {
+  background: var(--ai-green-soft);
+  color: var(--ai-primary);
+}
+
+.app-page .event-status-pill.finalizado {
+  background: var(--ai-border);
+  color: var(--ai-text-muted);
+}
+
+/* Event meta info */
+.app-page .event-detail-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.app-page .event-detail-meta i {
+  width: 1.25rem;
+  flex: 0 0 1.25rem;
+  color: var(--ai-secondary);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.app-page .event-detail-meta span {
+  color: var(--ai-text-muted);
+  font-size: 0.9rem;
+  font-family: var(--ai-font-sans);
+}
+
+/* Budget/ minimum */
+.app-page .event-min-budget {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ai-border);
+  color: var(--ai-secondary);
+  font-family: var(--ai-font-sans);
+  font-size: 0.9rem;
+}
+
+/* Countdown */
+.app-page .countdown {
+  padding: clamp(1rem, 3vw, 1.8rem);
+  text-align: center;
+  border: 1px solid var(--ai-border);
+  border-radius: var(--ai-radius);
+  background: var(--ai-surface);
+  margin-bottom: 2rem;
+}
+
+.app-page .countdown h4 {
+  margin-bottom: 0.75rem;
+  color: var(--ai-text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-family: var(--ai-font-sans);
+}
+
+.app-page .countdown-timer {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.app-page .countdown-unit {
+  display: grid;
+  min-width: 1.8rem;
+  padding: 0.25rem;
+}
+
+.app-page .countdown-unit > span:first-child {
+  color: var(--ai-primary);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-family: var(--ai-font-serif);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.app-page .countdown-label {
+  color: var(--ai-text-muted);
+  font-size: 0.65rem;
+  font-family: var(--ai-font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 767.98px) {
+  .app-page .countdown-unit {
+    min-width: 1.5rem;
+  }
+  .app-page .countdown-unit:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .app-page .countdown-unit {
+    min-width: 1.3rem;
+  }
+  .app-page .countdown-unit:nth-child(3),
+  .app-page .countdown-unit:nth-child(4) {
+    display: none;
+  }
+}
+
+/* Members / participants */
+.app-page .members-count {
+  display: inline-grid;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  padding-inline: 0.3rem;
+  border-radius: var(--ai-radius);
+  background: var(--ai-green-soft);
+  color: var(--ai-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--ai-font-sans);
+  margin-bottom: 1rem;
+}
+
+.app-page .member-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 1rem;
+}
+
+.app-page .member-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  border-radius: var(--ai-radius);
+  background: var(--ai-card);
+  border: 1px solid var(--ai-border);
+  box-shadow: var(--ai-shadow);
+  transition: transform var(--ai-transition), box-shadow var(--ai-transition);
+  min-height: 80px;
+}
+
+.app-page .member-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ai-shadow-hover);
+}
+
+.app-page .member-avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--ai-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+  flex-shrink: 0;
+}
+
+.app-page .member-name {
+  color: var(--ai-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--ai-font-serif);
+  text-align: center;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 0.25rem;
+}
+
+/* Invitation link */
+.app-page .invitation-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border-radius: var(--ai-radius);
+  background: var(--ai-surface);
+  border: 1px solid var(--ai-border);
+}
+
+.app-page .invitation-link .form-control {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--ai-border);
+  border-radius: var(--ai-radius);
+  font-family: var(--ai-font-sans);
+  font-size: 0.9rem;
+}
+
+.app-page .invitation-link .form-control:focus {
+  background: #fff;
+  border-color: var(--ai-primary);
+  color: var(--ai-text);
+  box-shadow: 0 0 0 3px var(--ai-green-soft);
+}
+
+.app-page .invitation-link input {
+  font-family: var(--ai-font-sans);
+}
+
+.app-page .invitation-link .btn {
+  min-height: 3.5rem;
+  padding-inline: 1.5rem;
+  border-radius: var(--ai-radius);
+  font-family: var(--ai-font-sans);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.app-page .invitation-link .btn-copiar {
+  background: var(--ai-primary);
+  color: #fff;
+}
+
+.app-page .invitation-link .btn-copiar:hover {
+  background: var(--ai-primary-hover);
+  color: #fff;
+}
+
+.app-page .invitation-link .btn-unirse {
+  background: var(--ai-secondary);
+  color: #fff;
+}
+
+.app-page .invitation-link .btn-unirse:hover {
+  background: #a85438;
+  color: #fff;
+}
+
+.app-page .event-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ai-radius);
+  background: var(--ai-primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--ai-font-sans);
+}
+
+/* Organizer actions */
+.app-page #organizerActions .btn {
+  min-height: 3rem;
+  border-radius: var(--ai-radius);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.app-page .btn-reiniciar {
+  background: var(--ai-secondary);
+  color: #fff;
+  border: none;
+}
+
+.app-page .btn-reiniciar:hover {
+  background: #a85438;
+  color: #fff;
+}
+
+.app-page .btn-asignar {
+  background: var(--ai-primary);
+  color: #fff;
+  border: none;
+}
+
+.app-page .btn-asignar:hover {
+  background: var(--ai-primary-hover);
+  color: #fff;
+}
+
+/* Draw section / assignment */
+.app-page .draw-section {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--ai-border);
+}
+
+.app-page .draw-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ai-radius);
+  background: var(--ai-green-soft);
+  color: var(--ai-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.app-page .reveal-panel {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--ai-border);
+  border-radius: var(--ai-radius);
+  background: var(--ai-card);
+  margin-top: 1.5rem;
+}
+
+.app-page .reveal-panel h3 {
+  margin: 0 0 1rem;
+  color: var(--ai-primary);
+  font-family: var(--ai-font-serif);
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  font-weight: 600;
+}
+
+.app-page .reveal-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+.app-page .reveal-table th {
+  background: var(--ai-surface-muted);
+  color: var(--ai-text-muted);
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--ai-font-sans);
+}
+
+.app-page .reveal-table td {
+  border-top: 1px solid var(--ai-border);
+  padding: 0.75rem 1rem;
+}
+
+.app-page .reveal-table .col-giver {
+  color: var(--ai-primary);
+  font-family: var(--ai-font-serif);
+  font-size: 0.85rem;
+}
+
+.app-page .reveal-table .col-receiver {
+  color: var(--ai-text);
+  font-size: 0.85rem;
+}
+
+/* Toast notifications */
+.app-page .toast-ai {
+  border-radius: var(--ai-radius);
+}
+
+.app-page .toast-ai .toast-header {
+  background: var(--ai-primary);
+  color: #fff;
+  border-radius: var(--ai-radius) var(--ai-radius) 0 0 !important;
+}
+
+.app-page .toast-ai .toast-body {
+  color: var(--ai-text);
+  font-size: 0.9rem;
+}
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  .app-page .countdown-unit,
+  .app-page .member-card,
+  .app-page .reveal-table tr:hover {
+    transition: none;
+    animation-duration: 0.01ms !important;
+  }
+}
