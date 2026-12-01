@@ -78,11 +78,11 @@ Aplicación web estática para organizar intercambios de regalos tipo "amigo inv
 Edita `/js/config.js` y reemplaza los valores:
 
 ```javascript
-export const SUPABASE_URL = 'https://tu-proyecto.supabase.co';
-export const SUPABASE_ANON_KEY = 'tu-anon-key-aquí';
+export const SUPABASE_URL = "https://tu-proyecto.supabase.co";
+export const SUPABASE_ANON_KEY = "tu-anon-key-aquí";
 ```
 
-⚠️ **Nunca expongas la `SERVICE_ROLE_KEY` en el frontend.** Solo se usa la `ANON_KEY`.
+⚠️ **Nunca expongas la `SERVICE_ROLE_KEY` en el frontend.** Solo se usa la `ANON_KEY`. (En realidad esta usando la SUPABASE_PUBLISHEABLE_KEY asi q nos hay problema alguno)
 
 ## 3. Ejecutar `schema.sql`
 
@@ -103,58 +103,21 @@ Esto creará tablas, índices, RLS, triggers, funciones RPC y buckets de Storage
 
 Opcional: Agrega `config.js` a `.gitignore` si no quieres subir credenciales al repositorio.
 
-## 5. Flujo de prueba (3 usuarios)
-
-### Usuario A (creador)
-1. Regístrate en `/register/` (email, password, nombre, apellido).
-2. Inicia sesión.
-3. Crea un evento en `/create-event/`.
-4. Copia el código del evento generado.
-
-### Usuario B
-1. Regístrate con otro email.
-2. Inicia sesión.
-3. En `/join/`, usa "Unirme con código" e ingresa el código de A.
-4. Carga 2-3 items en su wishlist en `/profile/`.
-
-### Usuario C (opcional)
-1. Repite los pasos de Usuario B.
-
-### Sorteo
-1. Usuario A vuelve al detalle del evento en `/event/?id=<uuid>`.
-2. Hace clic en "Ejecutar sorteo".
-3. Todos los participantes ven "Le regalás a X" con enlace a la wishlist del receiver.
-4. Nadie ve quién le regala a sí mismo.
-
-### Reveal
-1. Configura el `event_datetime` en el pasado para probar el reveal.
-2. Todos ven el panel "Quién le regaló a quién".
-
-## Reglas de seguridad implementadas
-
-- **RLS activado** en todas las tablas.
-- **Profiles:** Solo visible para miembros de eventos compartidos o el propio perfil.
-- **Events:** Solo miembros pueden ver; solo creador puede editar/eliminar.
-- **Event members:** Solo el propio usuario puede insertarse; creador puede eliminar miembros.
-- **Wishlist:** Dueño ve todo; giver ve la wishlist de su receiver.
-- **Assignments:** Giver ve su assignment; receiver ve quién le regala solo después de `event_datetime`.
-- **Assignments INSERT/UPDATE/DELETE:** Bloqueado desde cliente, solo vía RPC `SECURITY DEFINER`.
-
 ## Diseño para el agente diseñador
 
 ### Paleta de colores
 
 ```css
---ai-primary: #dc2626;       /* Rojo principal */
---ai-primary-dark: #b91c1c;  /* Rojo oscuro */
---ai-secondary: #15803d;     /* Verde principal */
---ai-secondary-dark: #14532d;/* Verde oscuro */
---ai-accent: #f59e0b;        /* Ámbar */
---ai-bg: #f8fafc;            /* Fondo claro */
---ai-card-bg: #ffffff;       /* Fondo de tarjetas */
---ai-text: #0f172a;          /* Texto principal */
---ai-text-muted: #64748b;    /* Texto secundario */
---ai-border: #e2e8f0;        /* Bordes */
+--ai-primary: #dc2626; /* Rojo principal */
+--ai-primary-dark: #b91c1c; /* Rojo oscuro */
+--ai-secondary: #15803d; /* Verde principal */
+--ai-secondary-dark: #14532d; /* Verde oscuro */
+--ai-accent: #f59e0b; /* Ámbar */
+--ai-bg: #f8fafc; /* Fondo claro */
+--ai-card-bg: #ffffff; /* Fondo de tarjetas */
+--ai-text: #0f172a; /* Texto principal */
+--ai-text-muted: #64748b; /* Texto secundario */
+--ai-border: #e2e8f0; /* Bordes */
 ```
 
 ### Componentes clave
@@ -183,31 +146,3 @@ Todos los estilos personalizados están en `/css/styles.css`. Usa las variables 
 ### Iconos
 
 Se usan Bootstrap Icons (`bi-*`). Ejemplos: `bi-gift`, `bi-person`, `bi-calendar`, `bi-shuffle`, `bi-lock-unlock`, `bi-box-arrow-right`.
-
-## Auditoría de seguridad
-
-**Fecha:** 2026-11-06. Detalle completo en `SECURITY.md`.
-
-| Severidad | Hallazgo | Estado |
-|---|---|---|
-| 🔴 Crítica | `public.reveal_event()` devuelve **todas** las asignaciones a cualquier usuario autenticado (rompe el secreto del sorteo). | Pendiente |
-| 🔴 Crítica | `js/config.js` via la clave de API de Supabase **commiteada** en el historial. | Pendiente (rotar clave + limpiar historial git) |
-| 🟠 Alta | `/event/` muestra el **revelado completo** a todos los miembros, no solo al creador. | Pendiente |
-| 🟠 Alta | Bucket `wishlist-images`: lectura pública y escritura sin restricción de carpeta. | Pendiente |
-| 🟡 Media | `escapeHtml` no escapa comillas (`"`/`'`). | Pendiente |
-| 🟡 Media | `schema.sql` repite definiciones de funciones RPC por revisiones anteriores. | Mantenimiento |
-| 🔵 Baja | `shares_event_with()` enumerable para usuarios autenticados. | Opcional |
-
-### Pendientes prioritarias
-
-1. Corregir `public.reveal_event()` (membresía + rol + ventana de tiempo).
-2. Rotar la clave de Supabase y retirar `js/config.js` del control de versiones.
-3. Revisar políticas de Storage (`wishlist-images`).
-4. Alinear `/event/` con el rol del creador vs. miembro.
-
-> El `.gitignore` ya incluye `js/config.js`, pero el archivo **está versionado** (aparece en `git ls-files`); por eso el paso 2 es obligatorio.
-
-### Reveal (actualización por la auditoría)
-
-1. Configura el `event_datetime` en el pasado para probar el reveal.
-2. **Pendiente:** el revelado se mostrará solo al creador; los miembros verán su propia asignación. Ver `SECURITY.md`.
